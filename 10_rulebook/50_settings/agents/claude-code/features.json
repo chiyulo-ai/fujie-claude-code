@@ -1,0 +1,255 @@
+{
+  "table": "claude-code.features",
+  "title": "Claude Code：介面與功能開關",
+  "reviewed": "未審",
+  "entries": [
+    {
+      "id": "claude-code.features.enable_artifact",
+      "name": "Artifact",
+      "kind": "value",
+      "value": false,
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": ".claude/settings.json",
+          "verify": "enableArtifact"
+        }
+      ],
+      "source": "兩夾",
+      "note": ""
+    },
+    {
+      "id": "claude-code.features.disable_workflows",
+      "name": "Workflow",
+      "kind": "value",
+      "value": true,
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": ".claude/settings.json",
+          "verify": "disableWorkflows"
+        }
+      ],
+      "source": "兩夾",
+      "note": ""
+    },
+    {
+      "id": "claude-code.features.disable_connectors",
+      "name": "claude.ai connectors",
+      "kind": "value",
+      "value": true,
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": ".claude/settings.json",
+          "verify": "disableClaudeAiConnectors"
+        }
+      ],
+      "source": "兩夾",
+      "note": ""
+    },
+    {
+      "id": "claude-code.features.disable_bundled_skills",
+      "name": "Built-in skills",
+      "kind": "value",
+      "value": true,
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": ".claude/settings.json",
+          "verify": "disableBundledSkills"
+        }
+      ],
+      "source": "兩夾",
+      "note": ""
+    },
+    {
+      "id": "claude-code.features.auto_memory",
+      "name": "Auto memory",
+      "kind": "value",
+      "value": false,
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": ".claude/settings.json",
+          "verify": "autoMemoryEnabled"
+        }
+      ],
+      "source": "兩夾",
+      "note": "教訓走 common.inbox"
+    },
+    {
+      "id": "claude-code.features.include_git_instructions",
+      "name": "Built-in git instructions",
+      "kind": "value",
+      "value": false,
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": ".claude/settings.json",
+          "verify": "includeGitInstructions"
+        }
+      ],
+      "source": "兩夾",
+      "note": ""
+    },
+    {
+      "id": "claude-code.features.away_summary",
+      "name": "Away summary",
+      "kind": "value",
+      "value": false,
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": ".claude/settings.json",
+          "verify": "awaySummaryEnabled"
+        }
+      ],
+      "source": "新夾現況",
+      "note": "閒置會送請求"
+    },
+    {
+      "id": "claude-code.features.env_off",
+      "name": "Disabled features (env vars)",
+      "kind": "map",
+      "value": {
+        "CLAUDE_CODE_DISABLE_ADVISOR_TOOL": "1",
+        "CLAUDE_CODE_SEND_FEEDBACK": "0"
+      },
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": ".claude/settings.json",
+          "verify": "env"
+        }
+      ],
+      "source": "兩夾",
+      "note": ""
+    },
+    {
+      "id": "claude-code.features.env_off_legacy",
+      "name": "Features also disabled in the old folder (env vars)",
+      "kind": "map",
+      "value": {
+        "CLAUDE_CODE_DISABLE_CFC_PROMPT": "1",
+        "CLAUDE_CODE_DISABLE_ARTIFACT": "1",
+        "CLAUDE_CODE_DISABLE_WORKFLOWS": "1",
+        "CLAUDE_CODE_DISABLE_AGENT_VIEW": "1"
+      },
+      "status": "planned",
+      "implements": "",
+      "where": [
+        {
+          "at": ".claude/settings.json",
+          "verify": "env"
+        }
+      ],
+      "source": "舊夾 env（legacy.claude-code.env_keys）",
+      "note": ""
+    },
+    {
+      "id": "claude-code.features.language",
+      "name": "Reply language",
+      "kind": "value",
+      "value": "繁體中文",
+      "status": "planned",
+      "implements": "common.reply.language",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/settings/<角色>.settings.json",
+          "verify": "language"
+        }
+      ],
+      "source": "舊夾 language（legacy.claude-code.ui_keys）",
+      "note": "可能已在使用者層；不改使用者層，放角色設定檔"
+    },
+    {
+      "id": "claude-code.features.respect_gitignore",
+      "name": "Search respects .gitignore",
+      "kind": "value",
+      "value": true,
+      "status": "planned",
+      "implements": "",
+      "where": [
+        {
+          "at": ".claude/settings.json",
+          "verify": "respectGitignore"
+        }
+      ],
+      "source": "舊夾",
+      "note": ""
+    },
+    {
+      "id": "claude-code.features.disable_agent_view",
+      "name": "Agent view",
+      "kind": "value",
+      "value": true,
+      "status": "planned",
+      "implements": "",
+      "where": [
+        {
+          "at": ".claude/settings.json",
+          "verify": "disableAgentView"
+        }
+      ],
+      "source": "舊夾",
+      "note": ""
+    },
+    {
+      "id": "claude-code.features.feedback_drafts",
+      "name": "Feedback drafts",
+      "kind": "value",
+      "value": "off",
+      "status": "planned",
+      "implements": "",
+      "where": [
+        {
+          "at": ".claude/settings.json",
+          "verify": "feedbackDrafts"
+        }
+      ],
+      "source": "舊夾",
+      "note": ""
+    },
+    {
+      "id": "claude-code.features.sync_claude_ai_skills",
+      "name": "Sync claude.ai skills",
+      "kind": "value",
+      "value": false,
+      "status": "planned",
+      "implements": "",
+      "where": [
+        {
+          "at": ".claude/settings.json",
+          "verify": "syncClaudeAiSkills"
+        }
+      ],
+      "source": "舊夾",
+      "note": ""
+    },
+    {
+      "id": "claude-code.features.effort_level",
+      "name": "Default effort",
+      "kind": "unset",
+      "value": null,
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/launch.py",
+          "verify": "argv 帶 --effort（卡的 tier 或角色等級）"
+        }
+      ],
+      "source": "lead 定",
+      "note": "舊夾 effortLevel medium 不搬；由角色決定"
+    }
+  ]
+}

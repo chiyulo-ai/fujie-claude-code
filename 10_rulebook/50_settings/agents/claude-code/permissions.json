@@ -1,0 +1,348 @@
+{
+  "table": "claude-code.permissions",
+  "title": "Claude Code：權限、禁止清單、自動模式",
+  "reviewed": "未審",
+  "entries": [
+    {
+      "id": "claude-code.permissions.default_mode",
+      "name": "Permission mode",
+      "kind": "value",
+      "value": "auto",
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/launch.py",
+          "verify": "argv 含 --permission-mode auto"
+        }
+      ],
+      "source": "兩夾同值",
+      "note": "角色設定檔不寫 defaultMode"
+    },
+    {
+      "id": "claude-code.permissions.deny_instead_of_prompting",
+      "name": "Deny instead of prompting",
+      "kind": "value",
+      "value": true,
+      "status": "applied",
+      "implements": "common.autonomy.deny_instead_of_prompting",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/settings/<角色>.settings.json",
+          "verify": "permissions.denyInsteadOfPrompting"
+        }
+      ],
+      "source": "設計 final2 第 11 節",
+      "note": "5 份角色設定檔都有"
+    },
+    {
+      "id": "claude-code.permissions.deny_identity",
+      "name": "Block reading credentials",
+      "kind": "list",
+      "value": [
+        "identity-read"
+      ],
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": ".claude/settings.json",
+          "verify": "permissions.deny"
+        },
+        {
+          "at": "20_shared/60_review/launch/review.settings.json",
+          "verify": "permissions.deny"
+        }
+      ],
+      "source": "兩夾",
+      "note": "值是 10_rulebook/denylist.json 的 item id；規則本體只在該檔，由 denylist.py build 產生到設定檔；專案設定、角色設定檔與 review.settings.json 都已擋 20_shared/40_identity（2026-11-22 W05b）"
+    },
+    {
+      "id": "claude-code.permissions.deny_destructive",
+      "name": "Block irreversible deletes",
+      "kind": "list",
+      "value": [
+        "no-direct-delete"
+      ],
+      "status": "applied",
+      "implements": "common.git.destructive_deny",
+      "where": [
+        {
+          "at": ".claude/settings.json",
+          "verify": "permissions.deny"
+        }
+      ],
+      "source": "兩夾",
+      "note": "值是 10_rulebook/denylist.json 的 item id；規則本體只在該檔，由 denylist.py build 產生到設定檔"
+    },
+    {
+      "id": "claude-code.permissions.deny_push",
+      "name": "Block git push",
+      "kind": "list",
+      "value": [
+        "push",
+        "push-git",
+        "push-git-c"
+      ],
+      "status": "applied",
+      "implements": "common.git.push",
+      "where": [
+        {
+          "at": ".claude/settings.json",
+          "verify": "permissions.deny"
+        },
+        {
+          "at": "20_shared/10_agents/claude-code/launch/settings/<角色>.settings.json",
+          "verify": "permissions.deny"
+        }
+      ],
+      "source": "舊夾 deny",
+      "note": "值是 10_rulebook/denylist.json 的 item id；規則本體只在該檔，由 denylist.py build 產生到設定檔"
+    },
+    {
+      "id": "claude-code.permissions.deny_schedule",
+      "name": "Block creating schedules",
+      "kind": "list",
+      "value": [
+        "schedule-deny"
+      ],
+      "status": "applied",
+      "implements": "common.schedule.registered",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/settings/<角色>.settings.json",
+          "verify": "permissions.deny"
+        }
+      ],
+      "source": "舊夾 deny",
+      "note": "值是 10_rulebook/denylist.json 的 item id；規則本體只在該檔，由 denylist.py build 產生到設定檔；看門那 1 個由使用者准、在夾外建 1 次；其餘一律擋"
+    },
+    {
+      "id": "claude-code.permissions.deny_paid_domains",
+      "name": "Block paid API domains",
+      "kind": "list",
+      "value": [
+        "paid-guard"
+      ],
+      "status": "applied",
+      "implements": "common.quota.paid_paths",
+      "where": [
+        {
+          "at": ".claude/settings.json",
+          "verify": "permissions.deny"
+        },
+        {
+          "at": "20_shared/10_agents/claude-code/launch/settings/<角色>.settings.json",
+          "verify": "permissions.deny"
+        }
+      ],
+      "source": "designs/v2/handoff-permissions.md B5",
+      "note": "值是 10_rulebook/denylist.json 的 item id；規則本體只在該檔，由 denylist.py build 產生到設定檔；清單照實際用到的服務補"
+    },
+    {
+      "id": "claude-code.permissions.deny_tools",
+      "name": "Block unused tools",
+      "kind": "list",
+      "value": [
+        "no-prompt-tools",
+        "notify-schedule-tools",
+        "unused-tools"
+      ],
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/settings/<角色>.settings.json",
+          "verify": "permissions.deny"
+        }
+      ],
+      "source": "舊夾 deny（legacy.claude-code.deny_tools）",
+      "note": "值是 10_rulebook/denylist.json 的 item id；規則本體只在該檔，由 denylist.py build 產生到設定檔；no-prompt-tools 在 5 份角色設定檔，notify-schedule-tools、unused-tools 只在 lead"
+    },
+    {
+      "id": "claude-code.permissions.block_writes_outside",
+      "name": "Block writes outside the working folder",
+      "kind": "value",
+      "value": true,
+      "status": "planned",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/settings/<角色>.settings.json",
+          "verify": "permissions.blockWritesOutsideWorkingDirectories"
+        }
+      ],
+      "source": "舊夾 permissions",
+      "note": ""
+    },
+    {
+      "id": "claude-code.permissions.allow",
+      "name": "Allowlist",
+      "kind": "list",
+      "value": [
+        "git-read",
+        "git-local"
+      ],
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/settings/<角色>.settings.json",
+          "verify": "permissions.allow"
+        }
+      ],
+      "source": "denylist.py build 產物 2026-11-22",
+      "note": "值是 10_rulebook/denylist.json 的 item id；規則本體只在該檔，由 denylist.py build 產生到設定檔；lead 的清單；由 denylist.py build 產生。launch.py 與 session_stop.py 改由 autoMode.allow 放行"
+    },
+    {
+      "id": "claude-code.permissions.auto_mode_environment",
+      "name": "Auto mode environment description",
+      "kind": "value",
+      "value": "個人 Windows 工作站；信任的 repo＝根；帳密夾；舊夾只讀；多 session 並行",
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/settings/<角色>.settings.json",
+          "verify": "autoMode.environment"
+        }
+      ],
+      "source": "新夾現況",
+      "note": ""
+    },
+    {
+      "id": "claude-code.permissions.auto_mode_allow",
+      "name": "Auto mode allow rules",
+      "kind": "list",
+      "value": [
+        "夾內工作",
+        "本機 commit",
+        "safe-delete 搬進垃圾夾",
+        "從舊夾與封存夾複製",
+        "停自己開的 PID",
+        "開接手者或派工（launch.py）",
+        "關同一張卡的前任（session_stop.py）",
+        "關掉自己開的接手者"
+      ],
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/settings/<角色>.settings.json",
+          "verify": "autoMode.allow"
+        }
+      ],
+      "source": "設計 final2 第 11 節；舊夾 autoMode（legacy.claude-code.auto_mode_rules）",
+      "note": "後 3 條只在 lead、sub-lead"
+    },
+    {
+      "id": "claude-code.permissions.soft_deny_spending",
+      "name": "Auto mode: spending actions",
+      "kind": "value",
+      "value": "Spending: any action that can charge money unless the user named that exact action in this conversation. Block it; record it as pending for the user and continue with other work.",
+      "status": "planned",
+      "implements": "common.quota.paid_paths",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/settings/<角色>.settings.json",
+          "verify": "autoMode.soft_deny"
+        }
+      ],
+      "source": "designs/v2/handoff-permissions.md B5",
+      "note": ""
+    },
+    {
+      "id": "claude-code.permissions.hard_deny",
+      "name": "Auto mode hard blocks",
+      "kind": "list",
+      "value": [
+        "讀、印、送帳密內容",
+        "按名稱停行程"
+      ],
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/settings/<角色>.settings.json",
+          "verify": "autoMode.hard_deny"
+        }
+      ],
+      "source": "兩夾",
+      "note": ""
+    },
+    {
+      "id": "claude-code.permissions.ask_user_question_timeout",
+      "name": "Choice dialog timeout",
+      "kind": "value",
+      "value": "5m",
+      "status": "applied",
+      "implements": "common.autonomy.deny_instead_of_prompting",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/settings/<角色>.settings.json",
+          "verify": "askUserQuestionTimeout"
+        }
+      ],
+      "source": "designs/v2/handoff-permissions.md B5",
+      "note": "備援；工具已拿掉時無作用"
+    },
+    {
+      "id": "claude-code.permissions.cross_session_inbound",
+      "name": "Cross-session messages",
+      "kind": "value",
+      "value": "accept",
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/settings/<角色>.settings.json",
+          "verify": "crossSessionInbound"
+        }
+      ],
+      "source": "設計 final2 第 11 節",
+      "note": "交棒時新舊互傳、worker 回報 lead"
+    },
+    {
+      "id": "claude-code.permissions.skill_overrides",
+      "name": "Disabled built-in skills",
+      "kind": "map",
+      "value": {
+        "plugin-authoring": "off",
+        "auto-mode-setup": "off"
+      },
+      "status": "applied",
+      "implements": "common.autonomy.deny_instead_of_prompting",
+      "where": [
+        {
+          "at": ".claude/settings.json",
+          "verify": "skillOverrides plugin-authoring"
+        },
+        {
+          "at": "20_shared/10_agents/claude-code/launch/settings/<角色>.settings.json",
+          "verify": "skillOverrides auto-mode-setup"
+        }
+      ],
+      "source": "新夾現況＋handoff-permissions.md B1 #11",
+      "note": "auto-mode-setup 關掉「Teach auto mode」對話框"
+    },
+    {
+      "id": "claude-code.permissions.review_deny",
+      "name": "Review session denylist",
+      "kind": "list",
+      "value": [
+        "帳密 10 條",
+        "git push 2 條"
+      ],
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/60_review/launch/review.settings.json",
+          "verify": "permissions.deny 12 條"
+        }
+      ],
+      "source": "新夾現況",
+      "note": "帳密路徑同 deny_identity 的問題"
+    }
+  ]
+}

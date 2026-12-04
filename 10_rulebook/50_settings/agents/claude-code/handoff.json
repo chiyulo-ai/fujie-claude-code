@@ -1,0 +1,205 @@
+{
+  "table": "claude-code.handoff",
+  "title": "Claude Code：交棒、待命、封存的做法",
+  "reviewed": "未審",
+  "entries": [
+    {
+      "id": "claude-code.handoff.standby",
+      "name": "Predecessor standby",
+      "kind": "map",
+      "value": {
+        "min": 20,
+        "max": 55
+      },
+      "status": "planned",
+      "implements": "common.session.standby_minutes",
+      "where": [
+        {
+          "at": "20_shared/30_tools/skills/handoff/SKILL.md",
+          "verify": "20–55 分"
+        }
+      ],
+      "source": "維護者 2026-11-21",
+      "note": ""
+    },
+    {
+      "id": "claude-code.handoff.standby_actions",
+      "name": "What to do on standby",
+      "kind": "list",
+      "value": [
+        "停掉自己設的鬧鐘",
+        "不派工、不改檔",
+        "只回答問題"
+      ],
+      "status": "planned",
+      "implements": "common.session.standby_minutes",
+      "where": [
+        {
+          "at": "20_shared/30_tools/skills/handoff/SKILL.md",
+          "verify": "第 3 步"
+        }
+      ],
+      "source": "designs/v2/handoff-permissions.md A2",
+      "note": "閒著不送請求就不花額度"
+    },
+    {
+      "id": "claude-code.handoff.cache_ttl_minutes",
+      "name": "Main conversation cache TTL",
+      "kind": "value",
+      "value": 60,
+      "status": "applied",
+      "implements": "common.session.standby_minutes",
+      "where": [
+        {
+          "at": "code.claude.com/docs",
+          "verify": "訂閱方案額度內 1 小時；動用 usage credits 後 5 分"
+        }
+      ],
+      "source": "官方 prompt-caching（2026-11-21 查；2026-12-02 內部卡 複核 https://code.claude.com/docs/en/prompt-caching#which-ttl-each-request-gets）",
+      "note": "訂閱下不設 promptCacheTtl：預設已是 1 小時。設了只在動用加購額度時有差，rs-16 不用加購"
+    },
+    {
+      "id": "claude-code.handoff.subagent_cache_ttl_minutes",
+      "name": "Subagent cache TTL",
+      "kind": "value",
+      "value": 5,
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "code.claude.com/docs",
+          "verify": "子代理不在主對話 TTL 內，訂閱下也是 5 分"
+        }
+      ],
+      "source": "官方 https://code.claude.com/docs/en/prompt-caching#which-ttl-each-request-gets（2026-12-02 內部卡 查）",
+      "note": "不設 subagentPromptCacheTtl：子代理多半連續跑完，1 小時寫入是基本輸入價 2 倍、5 分是 1.25 倍（https://platform.claude.com/docs/en/about-claude/pricing#prompt-caching）；只有隔超過 5 分再 SendMessage 續問才吃虧"
+    },
+    {
+      "id": "claude-code.handoff.api_cache_ttl",
+      "name": "Main conversation cache TTL under API billing",
+      "kind": "map",
+      "value": {
+        "lead": "1h",
+        "sub-lead": "1h"
+      },
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/launch.py",
+          "verify": "apply_billing：--billing api 時把該角色的值寫進 settings 的 promptCacheTtl；沒列的角色不寫（官方預設 5m）"
+        }
+      ],
+      "source": "官方 https://code.claude.com/docs/en/prompt-caching#choose-the-ttl-yourself（5m｜1h，v2.1.242 起）；內部卡 D2",
+      "note": "API key 預設 5 分。lead、sub-lead 常閒置 5–60 分等回報，1 小時寫入多付 0.75 倍 1 次，省下每次過期重寫 1.25 倍；worker 連續做事，留 5 分"
+    },
+    {
+      "id": "claude-code.handoff.successor_launch",
+      "name": "Open the successor",
+      "kind": "value",
+      "value": "python 20_shared/10_agents/claude-code/launch/launch.py <角色> --card <卡號> --name <接手者名>（handoff.py start 印出）",
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/launch.py",
+          "verify": "--card、--name"
+        },
+        {
+          "at": "20_shared/30_tools/cli/handoff/handoff.py",
+          "verify": "start 印出 launch.py 指令"
+        }
+      ],
+      "source": "W09 現況 2026-11-22",
+      "note": ""
+    },
+    {
+      "id": "claude-code.handoff.predecessor_close",
+      "name": "Close the predecessor",
+      "kind": "value",
+      "value": "python 20_shared/30_tools/cli/session-stop/session_stop.py --name <前任 session 名> --card <卡> --as <自己> --apply",
+      "status": "applied",
+      "implements": "common.session.predecessor_close",
+      "where": [
+        {
+          "at": "20_shared/30_tools/cli/session-stop/session_stop.py",
+          "verify": "--name、--card、--as、--apply；只關卡上 previous 的前任"
+        },
+        {
+          "at": "20_shared/30_tools/cli/handoff/handoff.py",
+          "verify": "release 後印出關前任指令"
+        }
+      ],
+      "source": "W09 現況 2026-11-22",
+      "note": ""
+    },
+    {
+      "id": "claude-code.handoff.skill",
+      "name": "Handoff skill",
+      "kind": "value",
+      "value": "20_shared/30_tools/skills/handoff/SKILL.md",
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/30_tools/skills/handoff/SKILL.md",
+          "verify": "檔在"
+        }
+      ],
+      "source": "新夾現況",
+      "note": "內容要照設計第 10 節改（W12）"
+    },
+    {
+      "id": "claude-code.handoff.owner_field",
+      "name": "Card owner and previous",
+      "kind": "trigger",
+      "value": "交棒時 owner 改接手者，previous 記前任；使用者要求介入時改回",
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/30_tools/cli/handoff/handoff.py",
+          "verify": "start 改 owner、previous；reclaim 改回"
+        },
+        {
+          "at": "20_shared/30_tools/cli/card/card.py",
+          "verify": "set 改檔頭欄位"
+        }
+      ],
+      "source": "contract 第 7 節",
+      "note": ""
+    },
+    {
+      "id": "claude-code.handoff.review_handoff_tokens",
+      "name": "Review session handoff point",
+      "kind": "value",
+      "value": 400000,
+      "status": "planned",
+      "implements": "common.session.handoff_point",
+      "where": [
+        {
+          "at": "20_shared/60_review/launch/review.settings.json",
+          "verify": "現況沒掛 handoff hook"
+        }
+      ],
+      "source": "新夾 review.bat 註解",
+      "note": "--setting-sources user 不載夾內 hook，要在 review.settings.json 掛"
+    },
+    {
+      "id": "claude-code.handoff.archive_method",
+      "name": "Archive method",
+      "kind": "value",
+      "value": "claude --resume <session id> 後送 /exit，讓 Remote Control 收尾",
+      "status": "planned",
+      "implements": "common.records.archive_events",
+      "where": [
+        {
+          "at": "20_shared/30_tools/cli/archive/archive.py",
+          "verify": "list 只列出要收的；/exit 收尾未實作"
+        }
+      ],
+      "source": "舊夾 Invoke-SessionArchive.ps1（legacy.session.archive_now）",
+      "note": "舊夾 pending.tsv 留 34 筆沒收"
+    }
+  ]
+}

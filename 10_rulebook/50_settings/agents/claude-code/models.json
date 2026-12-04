@@ -1,0 +1,273 @@
+{
+  "table": "claude-code.models",
+  "title": "Claude Code：型號、價格、方案限制（2026-11-21 查）",
+  "reviewed": "未審",
+  "entries": [
+    {
+      "id": "claude-code.models.plan",
+      "name": "Subscription plan",
+      "kind": "value",
+      "value": "<你的方案>",
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "claude.ai Settings > Usage",
+          "verify": "使用者看"
+        }
+      ],
+      "source": "維護者 2026-11-22",
+      "note": "照自己的方案填"
+    },
+    {
+      "id": "claude-code.models.frontier",
+      "name": "Frontier model",
+      "kind": "map",
+      "value": {
+        "tier": "frontier",
+        "model_id": "claude-fable-5-2",
+        "cli_alias": "fable",
+        "price_in": 8,
+        "cache_write_5m": 10,
+        "cache_write_1h": 16,
+        "cache_read": 0.2,
+        "price_out": 40,
+        "effort_default": "medium",
+        "status": "current",
+        "verified_on": "2026-11-21",
+        "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+        "note": "最多用到週額度一半"
+      },
+      "status": "applied",
+      "implements": "common.models.tiers",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/launch.py",
+          "verify": "get_setting('claude-code.models.frontier')"
+        }
+      ],
+      "source": "官方定價頁",
+      "note": ""
+    },
+    {
+      "id": "claude-code.models.strong",
+      "name": "Strong model",
+      "kind": "map",
+      "value": {
+        "tier": "strong",
+        "model_id": "claude-opus-5-5",
+        "cli_alias": "opus",
+        "price_in": 4,
+        "cache_write_5m": 5,
+        "cache_write_1h": 8,
+        "cache_read": 0.2,
+        "price_out": 20,
+        "effort_default": "medium",
+        "status": "current",
+        "verified_on": "2026-11-21",
+        "source": "https://platform.claude.com/docs/en/about-claude/pricing"
+      },
+      "status": "applied",
+      "implements": "common.models.tiers",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/launch.py",
+          "verify": "get_setting('claude-code.models.strong')"
+        }
+      ],
+      "source": "官方定價頁",
+      "note": ""
+    },
+    {
+      "id": "claude-code.models.standard",
+      "name": "Standard model",
+      "kind": "map",
+      "value": {
+        "tier": "standard",
+        "model_id": "claude-sonnet-5-5",
+        "cli_alias": "sonnet",
+        "price_in": 2,
+        "cache_write_5m": 2.5,
+        "cache_write_1h": 4,
+        "cache_read": 0.1,
+        "price_out": 10,
+        "effort_default": "medium",
+        "status": "current",
+        "verified_on": "2026-11-21",
+        "source": "https://platform.claude.com/docs/en/about-claude/pricing"
+      },
+      "status": "applied",
+      "implements": "common.models.tiers",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/launch.py",
+          "verify": "get_setting('claude-code.models.standard')"
+        }
+      ],
+      "source": "官方定價頁",
+      "note": ""
+    },
+    {
+      "id": "claude-code.models.light",
+      "name": "Light model",
+      "kind": "map",
+      "value": {
+        "tier": "light",
+        "model_id": "claude-haiku-5-5",
+        "cli_alias": "haiku",
+        "price_in": 0.1,
+        "cache_write_5m": 0.125,
+        "cache_write_1h": 0.2,
+        "cache_read": 0.01,
+        "price_out": 0.5,
+        "effort_default": "medium",
+        "status": "current",
+        "verified_on": "2026-11-21",
+        "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+        "note": "prompt 超過 10 萬 token：0.50／0.625／1／0.05／2.50"
+      },
+      "status": "applied",
+      "implements": "common.models.tiers",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/launch.py",
+          "verify": "get_setting('claude-code.models.light')"
+        }
+      ],
+      "source": "官方定價頁",
+      "note": ""
+    },
+    {
+      "id": "claude-code.models.price_unit",
+      "name": "Price unit",
+      "kind": "value",
+      "value": "USD／百萬 token",
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "10_rulebook/50_settings",
+          "verify": "settings.py get <id>"
+        }
+      ],
+      "source": "官方定價頁",
+      "note": "Batch 半價；1M context 同價"
+    },
+    {
+      "id": "claude-code.models.fast_mode_price",
+      "name": "Fast mode price",
+      "kind": "map",
+      "value": {
+        "frontier": [
+          16,
+          80
+        ],
+        "strong": [
+          8,
+          40
+        ]
+      },
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "10_rulebook/50_settings",
+          "verify": "settings.py get <id>"
+        }
+      ],
+      "source": "官方定價頁",
+      "note": "輸入／輸出。訂閱下只走 usage credits，所以關掉"
+    },
+    {
+      "id": "claude-code.models.fable_weekly_share_percent",
+      "name": "Frontier share of weekly quota cap",
+      "kind": "value",
+      "value": 50,
+      "status": "applied",
+      "implements": "common.quota.frontier_near_cap",
+      "where": [
+        {
+          "at": "claude.ai Settings > Usage",
+          "verify": "使用者看"
+        }
+      ],
+      "source": "官方 support 15424964",
+      "note": "不是額外容量；狀態列讀不到 frontier 用量"
+    },
+    {
+      "id": "claude-code.models.effort_levels",
+      "name": "Effort levels",
+      "kind": "list",
+      "value": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/launch.py",
+          "verify": "--effort"
+        }
+      ],
+      "source": "官方 model-config",
+      "note": "預設 medium；max 容易想太多"
+    },
+    {
+      "id": "claude-code.models.consumption_ratio",
+      "name": "Quota use ratio per model",
+      "kind": "unset",
+      "value": null,
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "10_rulebook/50_settings",
+          "verify": "settings.py get <id>"
+        }
+      ],
+      "source": "官方未公開",
+      "note": "API 價格比例當近似值；frontier 對 strong 每 token 約 1.6–2.0 倍"
+    },
+    {
+      "id": "claude-code.models.fallback_on_rate_limit",
+      "name": "Auto switch model when quota runs out",
+      "kind": "value",
+      "value": false,
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "10_rulebook/50_settings",
+          "verify": "settings.py get <id>"
+        }
+      ],
+      "source": "官方 model-config",
+      "note": "fallback 不因 rate limit 觸發；跳別家由 lead 主動做"
+    },
+    {
+      "id": "claude-code.models.quota_fields",
+      "name": "Status line quota fields",
+      "kind": "list",
+      "value": [
+        "rate_limits.five_hour.used_percentage",
+        "rate_limits.five_hour.resets_at",
+        "rate_limits.seven_day.used_percentage",
+        "rate_limits.seven_day.resets_at"
+      ],
+      "status": "applied",
+      "implements": "common.quota.reading_file",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/hooks/usage_statusline.py",
+          "verify": "WINDOWS"
+        }
+      ],
+      "source": "官方 statusline",
+      "note": "只限訂閱、第一次回應後才有；hook 的輸入沒有"
+    }
+  ]
+}

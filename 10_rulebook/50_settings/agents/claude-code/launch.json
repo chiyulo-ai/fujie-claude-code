@@ -1,0 +1,392 @@
+{
+  "table": "claude-code.launch",
+  "title": "Claude Code：啟動器與啟動參數",
+  "reviewed": "未審",
+  "entries": [
+    {
+      "id": "claude-code.launch.launcher",
+      "name": "Launcher",
+      "kind": "value",
+      "value": "20_shared/10_agents/claude-code/launch/launch.py",
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/launch.py",
+          "verify": "檔在"
+        }
+      ],
+      "source": "W09 現況 2026-11-22",
+      "note": "薄殼 lead.bat、worker.bat、launch.ps1、launch.sh 只轉呼叫"
+    },
+    {
+      "id": "claude-code.launch.root_detection",
+      "name": "How the root is found",
+      "kind": "value",
+      "value": "從檔案位置往上找同時有 10_rulebook 與 20_shared 的夾",
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/launch.py",
+          "verify": "common.find_root：往上找同時有 10_rulebook 與 20_shared 的夾"
+        }
+      ],
+      "source": "contract 第 3 節",
+      "note": ""
+    },
+    {
+      "id": "claude-code.launch.role_model",
+      "name": "Role models and effort",
+      "kind": "map",
+      "value": {
+        "lead": [
+          "claude-fable-5-2",
+          "high"
+        ],
+        "sub_lead": [
+          "claude-fable-5-2",
+          "medium"
+        ],
+        "worker": [
+          "claude-opus-5-5",
+          "medium"
+        ],
+        "reviewer": [
+          "claude-opus-5-5",
+          "medium"
+        ],
+        "assistant": [
+          "claude-opus-5-5",
+          "medium"
+        ],
+        "daily": [
+          "claude-sonnet-5-5",
+          "medium"
+        ]
+      },
+      "status": "retired",
+      "implements": "common.models.role_tiers",
+      "where": [
+        {
+          "at": "20_shared/90_trash/yyyyMMdd/20_shared/10_agents/claude-code/launch/Start-Session.ps1",
+          "verify": "已進垃圾夾；原 $table 的 model、effort"
+        }
+      ],
+      "source": "維護者 2026-11-21",
+      "note": "launch.py 改讀 common.models.role_tiers 與 claude-code.models.<等級>，不用角色對型號表（2026-11-22）"
+    },
+    {
+      "id": "claude-code.launch.settings_flag",
+      "name": "Role settings files",
+      "kind": "value",
+      "value": "--settings 20_shared/20_work/usage/launch/<名>.settings.json（由 launch/settings/<角色>.settings.json 解析）",
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/launch.py",
+          "verify": "argv 含 --settings"
+        },
+        {
+          "at": "20_shared/10_agents/claude-code/launch/settings/<角色>.settings.json",
+          "verify": "檔在"
+        }
+      ],
+      "source": "新夾現況",
+      "note": ""
+    },
+    {
+      "id": "claude-code.launch.permission_mode_flag",
+      "name": "Permission mode argument",
+      "kind": "value",
+      "value": "--permission-mode auto",
+      "status": "applied",
+      "implements": "common.autonomy.deny_instead_of_prompting",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/launch.py",
+          "verify": "argv 含 --permission-mode auto"
+        }
+      ],
+      "source": "designs/v2/handoff-permissions.md B3",
+      "note": "角色設定檔不寫 defaultMode"
+    },
+    {
+      "id": "claude-code.launch.env_clear",
+      "name": "Cleared env vars",
+      "kind": "list",
+      "value": [
+        "CLAUDE*",
+        "ANTHROPIC_API_KEY",
+        "ANTHROPIC_AUTH_TOKEN"
+      ],
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/launch.py",
+          "verify": "CLEAR_ENV 與 CLAUDE 開頭的變數"
+        }
+      ],
+      "source": "新夾現況",
+      "note": "不設 CLAUDE_CONFIG_DIR，用使用者層登入"
+    },
+    {
+      "id": "claude-code.launch.env_set",
+      "name": "Set env vars",
+      "kind": "map",
+      "value": {
+        "CLAUDE_CODE_RETRY_WATCHDOG": "1",
+        "CLAUDE_CODE_DISABLE_FAST_MODE": "1",
+        "PYTHONUTF8": "1",
+        "AI_ROOT": "<根>",
+        "AI_SESSION": "<名>",
+        "AI_ROLE": "<角色>",
+        "AI_CARD": "<卡>",
+        "AI_WORKER_TYPE": "<型>"
+      },
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/launch.py",
+          "verify": "BASE_ENV 與 env.update"
+        }
+      ],
+      "source": "W09 現況 2026-11-22",
+      "note": "DISABLE_AUTO_COMPACT、CC_FIRST_K、CC_HANDOFF_K 已拿掉（2026-11-22）"
+    },
+    {
+      "id": "claude-code.launch.session_name",
+      "name": "Session name",
+      "kind": "value",
+      "value": "lead｜sub-lead-<卡短名去掉開頭 lead->｜<型或角色>-<卡號>；重名加 -2、-3",
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/launch.py",
+          "verify": "session_name"
+        }
+      ],
+      "source": "W09 現況 2026-11-22",
+      "note": ""
+    },
+    {
+      "id": "claude-code.launch.remote_control",
+      "name": "Remote Control",
+      "kind": "value",
+      "value": "lead、sub-lead、worker、reviewer 帶 --remote-control <session 名>；baseline 不帶",
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/launch.py",
+          "verify": "REMOTE_ROLES；--remote 強制帶，--no-remote 強制不帶"
+        }
+      ],
+      "source": "lead 裁決 2026-11-22 W20b；維護者 2026-11-23（內部卡）",
+      "note": "W09 第 4 節第 18 項實測時看手機有沒有通知；有就連 lead 也關"
+    },
+    {
+      "id": "claude-code.launch.first_line",
+      "name": "First prompt",
+      "kind": "value",
+      "value": "先讀卡 <路徑>，照 State 的 Next 做。｜reviewer：審這張卡：<路徑>。只看 Done when、Scope 與實物；不讀 Log 與 worker 的過程；把結果寫到審查結果檔 20_shared\\20_work\\cards\\reviews\\<卡號>.md。",
+      "status": "applied",
+      "implements": "common.session.successor_first_line",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/launch.py",
+          "verify": "預設首句；--prompt 可換"
+        }
+      ],
+      "source": "W09 現況 2026-11-22",
+      "note": ""
+    },
+    {
+      "id": "claude-code.launch.opening_bundle",
+      "name": "Bundle",
+      "kind": "trigger",
+      "value": "Charter＋角色該讀的 Core＋settings.py summary <角色>（10 行內）",
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/30_tools/cli/bundle/bundle.py",
+          "verify": "settings_summary 帶 settings.py summary <角色>"
+        }
+      ],
+      "source": "設計 final2 第 5、8 節",
+      "note": "取代舊夾 profile 注入"
+    },
+    {
+      "id": "claude-code.launch.opening_bundle_max_chars",
+      "name": "Bundle limits",
+      "kind": "value",
+      "value": "10_rulebook/bundles.json",
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/30_tools/cli/bundle/bundle.py",
+          "verify": "counted 超過 limit 就 FAIL；全檔 API token 估值超過 limit_total 就 WARN"
+        },
+        {
+          "at": "10_rulebook/bundles.json",
+          "verify": "各組合 limit、limit_total 與頂層 token"
+        }
+      ],
+      "source": "官方：SessionStart additionalContext 上限 1 萬字",
+      "note": "數值只在 bundles.json，這裡不寫數字；開場包走 --append-system-prompt-file；官方 1 萬字上限只限 SubagentStart 的 baseline"
+    },
+    {
+      "id": "claude-code.launch.no_print_mode",
+      "name": "No -p",
+      "kind": "value",
+      "value": true,
+      "status": "applied",
+      "implements": "common.quota.paid_paths",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/launch.py",
+          "verify": "argv 含 -p 或 --print 就 ValueError"
+        }
+      ],
+      "source": "draft-v1-rules 60_models §1",
+      "note": ""
+    },
+    {
+      "id": "claude-code.launch.window",
+      "name": "Where to open",
+      "kind": "value",
+      "value": "Windows 用 wt -w new，沒有 wt 開新主控台；Linux 用 tmux，沒有就原地執行",
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/launch.py",
+          "verify": "--mode auto 的選擇"
+        }
+      ],
+      "source": "新夾現況",
+      "note": ""
+    },
+    {
+      "id": "claude-code.launch.cwd",
+      "name": "Working folder",
+      "kind": "value",
+      "value": "根目錄（已信任的夾）",
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/launch.py",
+          "verify": "cwd=根"
+        }
+      ],
+      "source": "designs/v2/handoff-permissions.md B1 #9",
+      "note": "信任對話框設定消不掉，只在已信任的夾開"
+    },
+    {
+      "id": "claude-code.launch.receipt_seconds",
+      "name": "Wait for receipt after opening a session",
+      "kind": "value",
+      "value": 30,
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/launch.py",
+          "verify": "setting_int('claude-code.launch.receipt_seconds', 30)；夾在 5–60"
+        }
+      ],
+      "source": "舊夾 Start-ClaudeSession.ps1:304（legacy.claude-code.launch_receipt）",
+      "note": "單位秒"
+    },
+    {
+      "id": "claude-code.launch.disallow_shell",
+      "name": "No Bash tool on the laptop",
+      "kind": "value",
+      "value": "--disallowedTools=Bash",
+      "status": "planned",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/launch.py",
+          "verify": "argv"
+        }
+      ],
+      "source": "維護者 2026-11-21（筆電只開 PowerShell）；舊夾卡 12",
+      "note": "launch.py 現況沒帶。Linux 機反過來不給 PowerShell"
+    },
+    {
+      "id": "claude-code.launch.launch_spec_dir",
+      "name": "Launch temp folder",
+      "kind": "value",
+      "value": "20_shared/20_work/usage/launch",
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/launch.py",
+          "verify": "寫 usage/launch/<名>.spec.json"
+        }
+      ],
+      "source": "W09 現況 2026-11-22",
+      "note": ""
+    },
+    {
+      "id": "claude-code.launch.review_launcher",
+      "name": "Launching a review outside the folder",
+      "kind": "value",
+      "value": "20_shared/60_review/launch/review.bat",
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/60_review/launch/review.bat",
+          "verify": "檔在"
+        }
+      ],
+      "source": "新夾現況",
+      "note": "找根看 10_rulebook 與 20_shared；launch/README.md 已改現行說法（2026-11-22 W05b）"
+    },
+    {
+      "id": "claude-code.launch.review_model",
+      "name": "Review session model",
+      "kind": "list",
+      "value": [
+        "claude-fable-5-2",
+        "high"
+      ],
+      "status": "applied",
+      "implements": "common.models.role_tiers",
+      "where": [
+        {
+          "at": "20_shared/60_review/launch/review.bat",
+          "verify": "--model --effort"
+        }
+      ],
+      "source": "新夾現況",
+      "note": ""
+    },
+    {
+      "id": "claude-code.launch.review_setting_sources",
+      "name": "Review session settings source",
+      "kind": "value",
+      "value": "user",
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/60_review/launch/review.bat",
+          "verify": "--setting-sources user"
+        }
+      ],
+      "source": "新夾現況",
+      "note": "不載夾內 hook"
+    }
+  ]
+}

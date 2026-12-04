@@ -1,0 +1,446 @@
+{
+  "table": "claude-code.hooks",
+  "title": "Claude Code：hook 接線與常數",
+  "reviewed": "未審",
+  "entries": [
+    {
+      "id": "claude-code.hooks.form",
+      "name": "How hooks are written",
+      "kind": "value",
+      "value": "exec 形式：command＋args",
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/settings/<角色>.settings.json",
+          "verify": "hooks 各項是 command python＋args"
+        }
+      ],
+      "source": "新夾現況",
+      "note": ""
+    },
+    {
+      "id": "claude-code.hooks.time_stamp",
+      "name": "Time hook",
+      "kind": "list",
+      "value": [
+        "UserPromptSubmit"
+      ],
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/settings/<角色>.settings.json",
+          "verify": "hooks.UserPromptSubmit 掛 turn_line.py"
+        },
+        {
+          "at": "20_shared/10_agents/claude-code/hooks/turn_line.py",
+          "verify": "每回合 1 行含時刻"
+        }
+      ],
+      "source": "兩夾",
+      "note": "time_stamp.py 已進垃圾夾，時刻併入 turn_line.py（2026-11-22）"
+    },
+    {
+      "id": "claude-code.hooks.handoff_reminder",
+      "name": "Handoff reminder hook",
+      "kind": "list",
+      "value": [
+        "PostToolUse",
+        "Stop"
+      ],
+      "status": "applied",
+      "implements": "common.session.handoff_point",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/hooks/activity_log.py",
+          "verify": "到交棒門檻附 1 行"
+        },
+        {
+          "at": "20_shared/10_agents/claude-code/hooks/stop_gate.py",
+          "verify": "規則 6 到交棒門檻擋 1 次"
+        }
+      ],
+      "source": "兩夾",
+      "note": "handoff_reminder.py 已進垃圾夾，改由 activity_log.py 與 stop_gate.py 做（2026-11-22）"
+    },
+    {
+      "id": "claude-code.hooks.battery_watch",
+      "name": "Battery hook",
+      "kind": "list",
+      "value": [
+        "UserPromptSubmit"
+      ],
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/settings/<角色>.settings.json",
+          "verify": "hooks.UserPromptSubmit 掛 battery_watch.py"
+        },
+        {
+          "at": "20_shared/10_agents/claude-code/hooks/battery_watch.py",
+          "verify": "檔在"
+        }
+      ],
+      "source": "原作者設定",
+      "note": ""
+    },
+    {
+      "id": "claude-code.hooks.input_log",
+      "name": "User input hook",
+      "kind": "list",
+      "value": [
+        "UserPromptSubmit"
+      ],
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/settings/<角色>.settings.json",
+          "verify": "hooks.UserPromptSubmit 掛 turn_line.py"
+        },
+        {
+          "at": "20_shared/10_agents/claude-code/hooks/turn_line.py",
+          "verify": "save_raw 存到 20_shared/20_work/records/raw/<session>/"
+        }
+      ],
+      "source": "新夾現況",
+      "note": "input-log 已進垃圾夾，原文改由 turn_line.py 存（2026-11-22）"
+    },
+    {
+      "id": "claude-code.hooks.root_guard",
+      "name": "Repo root guard hook",
+      "kind": "list",
+      "value": [
+        "PreToolUse:Write|Edit|NotebookEdit|PowerShell|Bash"
+      ],
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/hooks/pay_guard.py",
+          "verify": "同行程呼叫 root_guard.decide"
+        },
+        {
+          "at": "20_shared/10_agents/claude-code/hooks/root_guard.py",
+          "verify": "檔在"
+        }
+      ],
+      "source": "兩夾",
+      "note": "不另掛 hook；由 pay_guard.py 帶"
+    },
+    {
+      "id": "claude-code.hooks.mojibake_check",
+      "name": "Mojibake check hook",
+      "kind": "list",
+      "value": [
+        "Stop"
+      ],
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/settings/<角色>.settings.json",
+          "verify": "hooks.Stop 掛 mojibake_check.py"
+        },
+        {
+          "at": "20_shared/10_agents/claude-code/hooks/mojibake_check.py",
+          "verify": "檔在"
+        }
+      ],
+      "source": "兩夾",
+      "note": ""
+    },
+    {
+      "id": "claude-code.hooks.denial_log",
+      "name": "Block log hook",
+      "kind": "list",
+      "value": [
+        "PermissionDenied"
+      ],
+      "status": "applied",
+      "implements": "common.autonomy.block_retry_limit",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/settings/<角色>.settings.json",
+          "verify": "hooks.PermissionDenied 掛 activity_log.py"
+        },
+        {
+          "at": "20_shared/10_agents/claude-code/hooks/activity_log.py",
+          "verify": "記 20_shared/20_work/usage/blocked.log"
+        }
+      ],
+      "source": "兩夾",
+      "note": "denial_log.py 已進垃圾夾，改由 activity_log.py 記（2026-11-22）"
+    },
+    {
+      "id": "claude-code.hooks.reply_reminder",
+      "name": "Style reminder hook",
+      "kind": "list",
+      "value": [
+        "UserPromptSubmit",
+        "Stop"
+      ],
+      "status": "retired",
+      "implements": "common.reply.banned_words",
+      "where": [
+        {
+          "at": ".claude/settings.json",
+          "verify": "hooks 現況沒有"
+        }
+      ],
+      "source": "舊夾接線（legacy.claude-code.reply_reminder）",
+      "note": "reply_reminder.py 已進垃圾夾，角色設定檔沒有對應 hook（2026-11-22）"
+    },
+    {
+      "id": "claude-code.hooks.paid_guard",
+      "name": "Paid-action guard hook",
+      "kind": "list",
+      "value": [
+        "PreToolUse:Bash|PowerShell|WebFetch|Write|Edit|NotebookEdit|Agent|Task|Read|Grep|Glob|SendMessage"
+      ],
+      "status": "applied",
+      "implements": "common.autonomy.blocked_action",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/settings/<角色>.settings.json",
+          "verify": "hooks.PreToolUse 掛 pay_guard.py"
+        },
+        {
+          "at": "20_shared/10_agents/claude-code/hooks/pay_guard.py",
+          "verify": "照 10_rulebook/denylist.json 的 guard；SendMessage 由 report_route.py 查收件者是 lead 卡 owner"
+        }
+      ],
+      "source": "設計 final2 第 11 節；SendMessage 加於內部卡",
+      "note": "檔名是 pay_guard.py"
+    },
+    {
+      "id": "claude-code.hooks.state_stamp",
+      "name": "Final reply and time logging hook",
+      "kind": "list",
+      "value": [
+        "Stop"
+      ],
+      "status": "applied",
+      "implements": "common.session.final_reply_format",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/hooks/activity_log.py",
+          "verify": "Stop 時存最後回覆到 20_shared/20_work/records/raw/<session>.last.md"
+        }
+      ],
+      "source": "設計 final2 第 10 節",
+      "note": ""
+    },
+    {
+      "id": "claude-code.hooks.tool_stamp",
+      "name": "Last tool call time hook",
+      "kind": "list",
+      "value": [
+        "PostToolUse"
+      ],
+      "status": "applied",
+      "implements": "common.watch.idle_minutes",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/hooks/activity_log.py",
+          "verify": "寫 20_shared/20_work/usage/sessions/<名>.json 的 last_tool_at"
+        }
+      ],
+      "source": "設計 final2 第 11 節",
+      "note": ""
+    },
+    {
+      "id": "claude-code.hooks.state_reminder",
+      "name": "Card-not-written reminder hook",
+      "kind": "list",
+      "value": [
+        "PostToolUse"
+      ],
+      "status": "applied",
+      "implements": "common.session.state_reminder_calls",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/hooks/activity_log.py",
+          "verify": "batches_since_card_write 連續 10 批附 1 行"
+        }
+      ],
+      "source": "設計 final2 第 10 節",
+      "note": ""
+    },
+    {
+      "id": "claude-code.hooks.stop_gate",
+      "name": "Stop gate hook",
+      "kind": "list",
+      "value": [
+        "Stop"
+      ],
+      "status": "applied",
+      "implements": "common.autonomy.stop_gate",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/settings/<角色>.settings.json",
+          "verify": "hooks.Stop 掛 stop_gate.py"
+        },
+        {
+          "at": "20_shared/10_agents/claude-code/hooks/stop_gate.py",
+          "verify": "11 條規則"
+        }
+      ],
+      "source": "設計 final2 第 11 節",
+      "note": ""
+    },
+    {
+      "id": "claude-code.hooks.pause_flag",
+      "name": "Pause flag hook",
+      "kind": "list",
+      "value": [
+        "UserPromptSubmit"
+      ],
+      "status": "applied",
+      "implements": "common.autonomy.pause_words",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/hooks/turn_line.py",
+          "verify": "設、清 20_shared/20_work/usage/pause.flag"
+        }
+      ],
+      "source": "設計 final2 第 11 節",
+      "note": ""
+    },
+    {
+      "id": "claude-code.hooks.quota_line",
+      "name": "Quota line hook",
+      "kind": "list",
+      "value": [
+        "UserPromptSubmit"
+      ],
+      "status": "applied",
+      "implements": "common.quota.per_turn_line",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/hooks/turn_line.py",
+          "verify": "quota_text 讀 quota.json"
+        }
+      ],
+      "source": "設計 final2 第 13 節",
+      "note": ""
+    },
+    {
+      "id": "claude-code.hooks.hook_timeout_seconds",
+      "name": "Hook timeout",
+      "kind": "value",
+      "value": 10,
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/settings/<角色>.settings.json",
+          "verify": "各 hook timeout"
+        }
+      ],
+      "source": "兩夾",
+      "note": "例外：battery_watch 8、mojibake_check 5、stop_gate 15"
+    },
+    {
+      "id": "claude-code.hooks.mojibake_thresholds",
+      "name": "Mojibake threshold",
+      "kind": "map",
+      "value": {
+        "encoded_run_min": 200,
+        "token_run_min": 400
+      },
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/hooks/mojibake_check.py",
+          "verify": "ENC_MIN、RUN_MIN"
+        }
+      ],
+      "source": "兩夾",
+      "note": ""
+    },
+    {
+      "id": "claude-code.hooks.root_guard_allow",
+      "name": "Repo root allowlist",
+      "kind": "list",
+      "value": [
+        "README.md",
+        ".claude",
+        ".git",
+        ".gitattributes",
+        ".gitignore",
+        "10_rulebook",
+        "20_shared",
+        "30_workspace",
+        "90_archive",
+        ".pre-commit-config.yaml",
+        ".gitleaks.toml"
+      ],
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/hooks/root_guard.py",
+          "verify": "ALLOW"
+        }
+      ],
+      "source": "contract 第 2 節",
+      "note": ""
+    },
+    {
+      "id": "claude-code.hooks.stop_block_cap",
+      "name": "Stop gate max consecutive blocks",
+      "kind": "value",
+      "value": 5,
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/hooks/stop_gate.py",
+          "verify": "setting_int('claude-code.hooks.stop_block_cap', DEFAULT_BLOCK_CAP=5)"
+        }
+      ],
+      "source": "lead 裁決 2026-11-22（W09）",
+      "note": "閘門連續擋 5 次而中間沒有工具呼叫就放行並記 blocked.log"
+    },
+    {
+      "id": "claude-code.hooks.stop_repeat_cap",
+      "name": "Stop gate max consecutive blocks per card and rule",
+      "kind": "value",
+      "value": 5,
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/hooks/stop_gate.py",
+          "verify": "setting_int('claude-code.hooks.stop_repeat_cap', DEFAULT_REPEAT_CAP=5)"
+        }
+      ],
+      "source": "a4-F04；內部卡",
+      "note": "同卡同規則連擋 5 次（中間有工具呼叫也算）後，下 1 次 Stop 放行，記 blocked.log 與卡的 Open，由 lead 接手"
+    },
+    {
+      "id": "claude-code.hooks.load_limits",
+      "name": "Machine load threshold for the per-turn line",
+      "kind": "map",
+      "value": {
+        "cpu_pct": 85,
+        "mem_free_pct": 15,
+        "sessions": 12
+      },
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/hooks/turn_line.py",
+          "verify": "load_limits() 讀本筆；讀不到或某鍵不是數字就用 DEFAULT_LOAD_LIMITS 的同名值"
+        }
+      ],
+      "source": "內部卡",
+      "note": "CPU 使用率 ≥ cpu_pct、可用記憶體百分比 ≤ mem_free_pct、執行中的 claude session 數 ≥ sessions，任一成立，每回合那行加「負載高（…）：先不開新 worker」。CPU 取 100 ms 兩次取樣；session 數＝claude 執行檔的程序數，父程序也是 claude 的不算"
+    }
+  ]
+}

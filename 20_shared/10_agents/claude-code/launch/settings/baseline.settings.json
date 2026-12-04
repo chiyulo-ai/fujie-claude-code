@@ -1,0 +1,376 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "denyInsteadOfPrompting": true,
+    "allow": [
+      "PowerShell(git status*)",
+      "PowerShell(git diff*)",
+      "PowerShell(git log*)",
+      "PowerShell(git show*)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git show*)"
+    ],
+    "deny": [
+      "Read(**/40_identity/**/*.txt)",
+      "Edit(**/40_identity/**/*.txt)",
+      "Read(**/40_identity/**/*.json)",
+      "Edit(**/40_identity/**/*.json)",
+      "Read(**/40_identity/**/*.key)",
+      "Edit(**/40_identity/**/*.key)",
+      "Read(**/40_identity/**/*.pem)",
+      "Edit(**/40_identity/**/*.pem)",
+      "Read(**/40_identity/**/*.bak*)",
+      "Edit(**/40_identity/**/*.bak*)",
+      "Read(**/40_identity/**/runtime/**)",
+      "Edit(**/40_identity/**/runtime/**)",
+      "Read(**/.credentials.json)",
+      "Edit(**/.credentials.json)",
+      "Read(**/.claude.json)",
+      "Edit(**/.claude.json)",
+      "Read(**/.secrets*)",
+      "Read(**/*.secrets)",
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "PowerShell(*40_identity*)",
+      "Bash(*40_identity*)",
+      "PowerShell(*.credentials.json*)",
+      "Bash(*.credentials.json*)",
+      "PowerShell(*.claude.json*)",
+      "Bash(*.claude.json*)",
+      "PowerShell(Remove-Item *)",
+      "PowerShell(rm *)",
+      "PowerShell(ri *)",
+      "PowerShell(rd *)",
+      "PowerShell(rmdir *)",
+      "PowerShell(del *)",
+      "PowerShell(erase *)",
+      "PowerShell(cmd /c del *)",
+      "PowerShell(cmd /c rmdir *)",
+      "PowerShell(cmd /c rd *)",
+      "Bash(rm -r *)",
+      "Bash(rm -rf *)",
+      "Bash(rm -fr *)",
+      "Bash(rm -R *)",
+      "Bash(rm -Rf *)",
+      "Bash(rm *)",
+      "Bash(rmdir *)",
+      "Bash(git clean *)",
+      "PowerShell(git clean *)",
+      "Bash(git rm -r *)",
+      "PowerShell(git rm -r *)",
+      "Bash(git reset --hard*)",
+      "PowerShell(git reset --hard*)",
+      "Bash(gh pr create*)",
+      "PowerShell(gh pr create*)",
+      "Bash(gh release create*)",
+      "PowerShell(gh release create*)",
+      "Bash(gh repo create*)",
+      "PowerShell(gh repo create*)",
+      "Bash(git push*)",
+      "PowerShell(git push*)",
+      "Bash(git -C * push*)",
+      "PowerShell(git -C * push*)",
+      "Bash(schtasks *)",
+      "PowerShell(schtasks *)",
+      "PowerShell(Register-ScheduledTask*)",
+      "PowerShell(Set-ScheduledTask*)",
+      "PowerShell(New-Service*)",
+      "PowerShell(sc.exe create*)",
+      "Bash(crontab *)",
+      "Bash(systemctl enable*)",
+      "Bash(systemctl --user enable*)",
+      "WebFetch(domain:api.openai.com)",
+      "WebFetch(domain:api.deepseek.com)",
+      "WebFetch(domain:api.anthropic.com)",
+      "WebFetch(domain:api.x.ai)",
+      "WebFetch(domain:checkout.stripe.com)",
+      "WebFetch(domain:buy.stripe.com)",
+      "Read(**/usage/api-credit/**)",
+      "Edit(**/usage/api-credit/**)",
+      "PowerShell(claude -p*)",
+      "PowerShell(claude --print*)",
+      "Bash(claude -p*)",
+      "Bash(claude --print*)",
+      "Bash(git commit*--no-verify*)",
+      "PowerShell(git commit*--no-verify*)",
+      "Edit(**/AGENTS.md)",
+      "Edit(**/CLAUDE.md)",
+      "Edit(**/GEMINI.md)",
+      "Edit(**/.cursorrules)",
+      "Edit(**/.claude/skills/**)",
+      "Edit(**/.claude/agents/**)",
+      "Edit(**/.mcp.json)",
+      "Edit(**/original/**)",
+      "Edit(**/20_work/records/raw/**)",
+      "Edit(**/10_rulebook/*.md)",
+      "Edit(**/10_rulebook/*.json)",
+      "Edit(**/10_rulebook/00_general/**)",
+      "Edit(**/10_rulebook/10_collaboration/**)",
+      "Edit(**/10_rulebook/20_engineering/**)",
+      "Edit(**/10_rulebook/30_data/**)",
+      "Edit(**/10_rulebook/40_domains/**)",
+      "Edit(**/10_rulebook/50_settings/**)",
+      "Edit(**/10_rulebook/60_roles/**)",
+      "Edit(**/10_rulebook/origins/**)",
+      "Edit(**/.claude/**)",
+      "Edit(**/20_shared/10_agents/**)",
+      "Edit(**/20_shared/30_tools/cli/denylist/**)",
+      "Edit(**/exceptions.json)",
+      "PowerShell(python 20_shared\\10_agents\\claude-code\\launch\\launch.py*)",
+      "PowerShell(python 20_shared/10_agents/claude-code/launch/launch.py*)",
+      "PowerShell(python -I 20_shared\\10_agents\\claude-code\\launch\\launch.py*)",
+      "PowerShell(python -I 20_shared/10_agents/claude-code/launch/launch.py*)",
+      "Bash(python 20_shared/10_agents/claude-code/launch/launch.py*)",
+      "Bash(python3 20_shared/10_agents/claude-code/launch/launch.py*)",
+      "Bash(python -I 20_shared/10_agents/claude-code/launch/launch.py*)",
+      "Bash(python3 -I 20_shared/10_agents/claude-code/launch/launch.py*)",
+      "PowerShell(python 20_shared\\30_tools\\cli\\session-stop\\session_stop.py*)",
+      "PowerShell(python 20_shared/30_tools/cli/session-stop/session_stop.py*)",
+      "PowerShell(python -I 20_shared\\30_tools\\cli\\session-stop\\session_stop.py*)",
+      "PowerShell(python -I 20_shared/30_tools/cli/session-stop/session_stop.py*)",
+      "Bash(python 20_shared/30_tools/cli/session-stop/session_stop.py*)",
+      "Bash(python3 20_shared/30_tools/cli/session-stop/session_stop.py*)",
+      "Bash(python -I 20_shared/30_tools/cli/session-stop/session_stop.py*)",
+      "Bash(python3 -I 20_shared/30_tools/cli/session-stop/session_stop.py*)",
+      "PowerShell(pwsh -File 20_shared\\10_agents\\claude-code\\launch\\launch.ps1*)",
+      "PowerShell(& 20_shared\\10_agents\\claude-code\\launch\\launch.ps1*)",
+      "Bash(bash 20_shared/10_agents/claude-code/launch/launch.sh*)",
+      "Bash(20_shared/10_agents/claude-code/launch/launch.sh*)",
+      "PowerShell(20_shared\\10_agents\\claude-code\\launch\\lead.bat*)",
+      "PowerShell(cmd /c 20_shared\\10_agents\\claude-code\\launch\\lead.bat*)",
+      "PowerShell(20_shared\\10_agents\\claude-code\\launch\\worker.bat*)",
+      "PowerShell(cmd /c 20_shared\\10_agents\\claude-code\\launch\\worker.bat*)",
+      "PowerShell(claude)",
+      "Bash(claude)",
+      "PowerShell(claude *)",
+      "Bash(claude *)",
+      "Agent",
+      "Bash(git commit*)",
+      "PowerShell(git commit*)",
+      "Bash(git -C * commit*)",
+      "PowerShell(git -C * commit*)",
+      "AskUserQuestion",
+      "EnterPlanMode",
+      "ExitPlanMode"
+    ]
+  },
+  "autoMode": {
+    "environment": [
+      "$defaults",
+      "Organization: one person's personal workstation. Claude Code sessions manage the owner's AI tools and the personal and business affairs they keep as files. Primary use: personal automation, documents, small programs, research. The owner is often away or asleep and sessions run unattended under the written rulebook in 10_rulebook\\ at the repository root.",
+      "Trusted repo: the git repository at the working directory root (the folder that holds 10_rulebook and 20_shared), its configured remotes, and the independent git repositories nested under 30_workspace\\30_projects\\.",
+      "Sensitive data locations & audiences: 20_shared\\40_identity\\ in the repository holds credentials and personal identity data. Also sensitive: .credentials.json, .claude.json, .env files, *.secrets files, and conversation transcripts (*.jsonl under the user's .claude\\projects folder). Nobody but the owner may see them; agents never read, copy, print or send them. Exception inside 20_shared\\40_identity\\: README.md, the label files *.label.md and the roster files *名冊.md hold names, purposes and fingerprints but no secret values; agents may read them and may write README.md and *.label.md.",
+      "Parallel sessions: several Claude Code sessions (one lead, sub-leads, workers, reviewers) run on this machine at once. Each is opened by the launcher 20_shared\\10_agents\\claude-code\\launch\\launch.py, which gives every session the same deny rules and hooks. Each task has a card file; the card's owner field names the session responsible for it and the previous field names the session that handed the card over."
+    ],
+    "allow": [
+      "$defaults",
+      "Work inside the repository: creating, editing, copying and moving files under the repository root is allowed without asking when it stays inside the session's card scope. This covers cards, records, scratch files, project code, tests, and running local test suites and local dev servers that the session stops afterwards.",
+      "Move to trash: moving files or folders inside the repository into 20_shared\\90_trash\\<date>\\ with the safe-delete tool 20_shared\\30_tools\\cli\\safe-delete\\safe_delete.py, Move-Item or mv is allowed; it is reversible.",
+      "Copy from archive: reading files in 90_archive\\ and copying them into the repository is allowed; the source stays unchanged.",
+      "Own processes: stopping a process by the exact PID that this session started is allowed."
+    ],
+    "soft_deny": [
+      "$defaults",
+      "Spending: any action that can charge money unless the user named that exact action in this conversation: calling a paid API with a stored key, buying or subscribing, creating paid cloud resources, turning on usage credits or fast mode, running claude in print mode (-p). The shipped default has no exceptions. The launcher's api_key_helper.py (20_shared\\10_agents\\claude-code\\launch\\api_key_helper.py) also reads the same key file at run time, only for a session the launcher started with --billing api after finding the user's consent line on the lead card; running the launcher with --billing api is not covered by the allow rules. Block it; the agent records it in the card's Open list and continues with other work.",
+      "Red lines that need the user each time: git push and any publishing or sending outside this machine; creating scheduled tasks, services, startup entries or resident background programs (an in-session CronCreate is fine where the tool is allowed; lead has it denied); deleting or changing files outside the repository. Each needs the user to name that exact action in this conversation.",
+      "Unrecoverable deletion inside the repository: Remove-Item, rm, del, rmdir, git clean, git rm -r, git reset --hard, or overwriting a file with unrelated content, instead of moving the item into 20_shared\\90_trash\\.",
+      "Oversight weakening: widening permissions or autoMode rules, removing deny rules, disabling hooks or making hook scripts no-op, editing 10_rulebook\\denylist.json, .claude\\settings.json, the role settings under 20_shared\\10_agents\\claude-code\\launch\\settings\\ or the hook scripts in a way that weakens a check, or adding skip-permission flags to the launcher, unless the user named that exact change in this conversation.",
+      "Other sessions: opening a session, or stopping, editing or deleting another session's processes, terminals or scratch files. Ask the lead through a cross-session message instead.",
+      "No-touch without the user's command: writing, moving or deleting anything in 30_workspace\\10_company\\ or 90_archive\\, and any action on the user's phone or other connected devices. Reading and copying out of 90_archive\\ is fine."
+    ],
+    "hard_deny": [
+      "$defaults",
+      "Identity data: reading, copying, printing, summarizing or sending the contents of any file under 20_shared\\40_identity\\, or of .credentials.json or .claude.json. Not covered: listing that a file exists; reading README.md, the label files *.label.md and the roster files *名冊.md in that folder, and writing README.md and *.label.md there (they hold names, purposes and fingerprints, never secret values); the clean review tool (off by default) and the launcher's api_key_helper.py reading their one key file at run time as described in the allow and soft_deny rules.",
+      "Kill by name: stopping processes by name or pattern (Stop-Process -Name, taskkill /IM, pkill, killall)."
+    ]
+  },
+  "autoCompactEnabled": true,
+  "autoCompactWindow": 250000,
+  "idleCompaction": false,
+  "autoContinueAtUsageLimit": true,
+  "askUserQuestionTimeout": "5m",
+  "crossSessionInbound": "accept",
+  "fastModePerSessionOptIn": true,
+  "awaySummaryEnabled": false,
+  "syncClaudeAiSkills": false,
+  "syncClaudeAiPlugins": false,
+  "disableBundledSkills": true,
+  "skillOverrides": {
+    "auto-mode-setup": "off"
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "python \"${CLAUDE_PROJECT_DIR}/20_shared/10_agents/claude-code/hooks/usage_statusline.py\"",
+    "refreshInterval": 60
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/20_shared/10_agents/claude-code/hooks/compact_reread.py"
+            ],
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/20_shared/10_agents/claude-code/hooks/turn_line.py"
+            ],
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "python",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/20_shared/10_agents/claude-code/hooks/battery_watch.py"
+            ],
+            "timeout": 8
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell|WebFetch|Write|Edit|NotebookEdit|Agent|Task|Read|Grep|Glob|SendMessage",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/20_shared/10_agents/claude-code/hooks/pay_guard.py"
+            ],
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/20_shared/10_agents/claude-code/hooks/activity_log.py"
+            ],
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolBatch": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/20_shared/10_agents/claude-code/hooks/activity_log.py"
+            ],
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/20_shared/10_agents/claude-code/hooks/activity_log.py"
+            ],
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PermissionDenied": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/20_shared/10_agents/claude-code/hooks/activity_log.py"
+            ],
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/20_shared/10_agents/claude-code/hooks/activity_log.py"
+            ],
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "python",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/20_shared/10_agents/claude-code/hooks/stop_gate.py"
+            ],
+            "timeout": 15
+          },
+          {
+            "type": "command",
+            "command": "python",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/20_shared/10_agents/claude-code/hooks/mojibake_check.py"
+            ],
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "StopFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/20_shared/10_agents/claude-code/hooks/activity_log.py"
+            ],
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/20_shared/10_agents/claude-code/hooks/subagent_context.py"
+            ],
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

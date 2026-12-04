@@ -1,0 +1,345 @@
+{
+  "table": "claude-code.limits",
+  "title": "Claude Code：對話長度、額度、輸出上限",
+  "reviewed": "未審",
+  "entries": [
+    {
+      "id": "claude-code.limits.handoff_tokens",
+      "name": "Handoff reminder point",
+      "kind": "map",
+      "value": {
+        "lead": 170000,
+        "sub_lead": 170000,
+        "worker": 200000,
+        "reviewer": 200000,
+        "assistant": 200000,
+        "daily": 200000
+      },
+      "status": "applied",
+      "implements": "common.session.handoff_point",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/hooks/common.py",
+          "verify": "handoff_tokens 先讀 common.session.handoff_point，讀不到才讀本筆"
+        }
+      ],
+      "source": "維護者 2026-11-21",
+      "note": "後備值；正本是 common.session.handoff_point。lead、sub-lead 170000（維護者 2026-11-27，內部卡）"
+    },
+    {
+      "id": "claude-code.limits.handoff_hard_tokens",
+      "name": "Must-hand-off reminder point",
+      "kind": "map",
+      "value": {
+        "lead": 500000,
+        "sub_lead": 500000,
+        "other": 240000
+      },
+      "status": "retired",
+      "implements": "common.session.handoff_point",
+      "where": [
+        {
+          "at": "20_shared/90_trash/yyyyMMdd/20_shared/10_agents/claude-code/launch/Start-Session.ps1",
+          "verify": "已進垃圾夾；原 角色表 limit → 環境 CC_HANDOFF_K"
+        },
+        {
+          "at": "20_shared/90_trash/yyyyMMdd/20_shared/10_agents/claude-code/hooks/handoff_reminder.py",
+          "verify": "已進垃圾夾；原 HANDOFF_K 預設 240"
+        }
+      ],
+      "source": "draft-v1-rules 30_work §3",
+      "note": "Start-Session.ps1 與 handoff_reminder.py 已進垃圾夾；現行只有 common.session.handoff_point 1 個門檻（2026-11-22）"
+    },
+    {
+      "id": "claude-code.limits.compact_fuse_window",
+      "name": "Auto compact window",
+      "kind": "map",
+      "value": {
+        "lead": 350000,
+        "sub_lead": 350000,
+        "other": 250000
+      },
+      "status": "applied",
+      "implements": "common.session.compact_fuse",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/settings/<角色>.settings.json",
+          "verify": "autoCompactEnabled = true、autoCompactWindow"
+        },
+        {
+          "at": "20_shared/10_agents/claude-code/launch/launch.py",
+          "verify": "照 common.session.compact_fuse 改寫"
+        }
+      ],
+      "source": "設計 final2 第 10 節",
+      "note": "review.settings.json 仍關 compact（審核 session 照 400000 交棒）"
+    },
+    {
+      "id": "claude-code.limits.idle_compaction",
+      "name": "Idle compact",
+      "kind": "value",
+      "value": false,
+      "status": "applied",
+      "implements": "common.session.compact_policy",
+      "where": [
+        {
+          "at": ".claude/settings.json",
+          "verify": "idleCompaction = false"
+        }
+      ],
+      "source": "新夾現況",
+      "note": ""
+    },
+    {
+      "id": "claude-code.limits.auto_continue",
+      "name": "Auto resume after quota reset",
+      "kind": "value",
+      "value": true,
+      "status": "applied",
+      "implements": "common.quota.five_hour_mode",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/settings/<角色>.settings.json",
+          "verify": "autoContinueAtUsageLimit = true"
+        }
+      ],
+      "source": "設計 final2 第 11 節",
+      "note": "不能放專案層（專案層設了反而關掉）"
+    },
+    {
+      "id": "claude-code.limits.retry_watchdog",
+      "name": "Quota wait",
+      "kind": "value",
+      "value": "1",
+      "status": "applied",
+      "implements": "common.quota.five_hour_mode",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/launch.py",
+          "verify": "BASE_ENV CLAUDE_CODE_RETRY_WATCHDOG=1"
+        }
+      ],
+      "source": "設計 final2 第 11 節",
+      "note": ""
+    },
+    {
+      "id": "claude-code.limits.disable_fast_mode",
+      "name": "Fast mode off",
+      "kind": "value",
+      "value": "1",
+      "status": "applied",
+      "implements": "common.quota.paid_paths",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/launch.py",
+          "verify": "BASE_ENV CLAUDE_CODE_DISABLE_FAST_MODE=1"
+        },
+        {
+          "at": "20_shared/10_agents/claude-code/launch/settings/<角色>.settings.json",
+          "verify": "fastModePerSessionOptIn = true"
+        }
+      ],
+      "source": "設計 final2 第 11 節",
+      "note": ""
+    },
+    {
+      "id": "claude-code.limits.usage_credits",
+      "name": "usage credits",
+      "kind": "value",
+      "value": "off",
+      "status": "planned",
+      "implements": "common.quota.paid_paths",
+      "where": [
+        {
+          "at": "claude.ai Settings > Usage",
+          "verify": "使用者看"
+        }
+      ],
+      "source": "維護者 2026-11-22",
+      "note": "只有使用者能設。待使用者確認"
+    },
+    {
+      "id": "claude-code.limits.no_print_frontier",
+      "name": "No -p for frontier",
+      "kind": "value",
+      "value": true,
+      "status": "applied",
+      "implements": "common.quota.paid_paths",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/launch.py",
+          "verify": "argv 含 -p 就 ValueError"
+        }
+      ],
+      "source": "draft-v1-rules 60_models §1",
+      "note": "-p 開 frontier 超過上限不問就扣 credits"
+    },
+    {
+      "id": "claude-code.limits.clear_api_keys",
+      "name": "Clear API key env vars at launch",
+      "kind": "list",
+      "value": [
+        "ANTHROPIC_API_KEY",
+        "ANTHROPIC_AUTH_TOKEN"
+      ],
+      "status": "applied",
+      "implements": "common.quota.paid_paths",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/launch.py",
+          "verify": "CLEAR_ENV"
+        }
+      ],
+      "source": "designs/v2/handoff-permissions.md B3",
+      "note": ""
+    },
+    {
+      "id": "claude-code.limits.cleanup_period_days",
+      "name": "Transcript retention days",
+      "kind": "value",
+      "value": 36500,
+      "status": "applied",
+      "implements": "common.records.transcript_keep",
+      "where": [
+        {
+          "at": ".claude/settings.json",
+          "verify": "cleanupPeriodDays"
+        }
+      ],
+      "source": "兩夾同值",
+      "note": ""
+    },
+    {
+      "id": "claude-code.limits.file_read_max_tokens",
+      "name": "Read output limit",
+      "kind": "value",
+      "value": 10000,
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": ".claude/settings.json",
+          "verify": "env CLAUDE_CODE_FILE_READ_MAX_OUTPUT_TOKENS"
+        }
+      ],
+      "source": "兩夾同值",
+      "note": ""
+    },
+    {
+      "id": "claude-code.limits.mcp_output_max_tokens",
+      "name": "MCP output limit",
+      "kind": "value",
+      "value": 10000,
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": ".claude/settings.json",
+          "verify": "env MAX_MCP_OUTPUT_TOKENS"
+        }
+      ],
+      "source": "兩夾同值",
+      "note": ""
+    },
+    {
+      "id": "claude-code.limits.max_output_tokens",
+      "name": "Reply output limit",
+      "kind": "value",
+      "value": 32000,
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": ".claude/settings.json",
+          "verify": "env CLAUDE_CODE_MAX_OUTPUT_TOKENS"
+        }
+      ],
+      "source": "兩夾同值",
+      "note": ""
+    },
+    {
+      "id": "claude-code.limits.shell_output_max_chars",
+      "name": "Command output limit",
+      "kind": "value",
+      "value": 10000,
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": ".claude/settings.json",
+          "verify": "bashOutputMaxChars"
+        }
+      ],
+      "source": "兩夾同值",
+      "note": ""
+    },
+    {
+      "id": "claude-code.limits.statusline_file",
+      "name": "Quota file written by the status line",
+      "kind": "value",
+      "value": "20_shared/20_work/usage/quota.json",
+      "status": "applied",
+      "implements": "common.quota.reading_file",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/settings/<角色>.settings.json",
+          "verify": "statusLine.command"
+        },
+        {
+          "at": "20_shared/10_agents/claude-code/hooks/usage_statusline.py",
+          "verify": "寫 20_shared/20_work/usage/quota.json"
+        }
+      ],
+      "source": "contract 第 7 節",
+      "note": ""
+    },
+    {
+      "id": "claude-code.limits.statusline_refresh_seconds",
+      "name": "Status line refresh interval",
+      "kind": "value",
+      "value": 60,
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/settings/<角色>.settings.json",
+          "verify": "statusLine.refreshInterval"
+        }
+      ],
+      "source": "舊夾卡 850",
+      "note": ""
+    },
+    {
+      "id": "claude-code.limits.quota_turn_line",
+      "name": "Per-turn quota line",
+      "kind": "trigger",
+      "value": "UserPromptSubmit hook 讀額度檔，附 1 行",
+      "status": "applied",
+      "implements": "common.quota.per_turn_line",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/hooks/turn_line.py",
+          "verify": "quota_text"
+        }
+      ],
+      "source": "設計 final2 第 13 節",
+      "note": ""
+    },
+    {
+      "id": "claude-code.limits.quota_judge",
+      "name": "Quota judgment",
+      "kind": "trigger",
+      "value": "工具讀額度檔與 common.quota.*，回報該不該開 worker、該不該寫 State",
+      "status": "planned",
+      "implements": "common.quota.five_hour_stop_new_workers",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/hooks",
+          "verify": "判定工具（W09）"
+        }
+      ],
+      "source": "設計 final2 第 13 節",
+      "note": ""
+    }
+  ]
+}
