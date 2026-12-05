@@ -42,6 +42,8 @@ Claude Code 做完一回合不會自己結束，視窗會一直開著；這段�
 
 ## Windows 排程（由 lead 註冊；本工具不註冊）
 排程名 `AI-watch`。登入時與每 10 分鐘各跑 1 次；用 `pythonw.exe`，不跳視窗。`$root` 填實際的根。
+- 簡便做法：雙擊 `register-watch.bat`。它用 PowerShell 7（`pwsh`）跑 `Register-Watch.ps1`，跟本包其餘 `.ps1` 一致；PATH 找不到 `pwsh` 就印 FAIL 與安裝方法、結束碼 1，不註冊。
+- 手動做法：在 `pwsh` 貼下面這段。
 ```powershell
 $root = '<根>'
 $py  = (Get-Command pythonw.exe).Source
