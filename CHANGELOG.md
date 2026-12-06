@@ -32,6 +32,14 @@ One section per release, newest first. Each has: changes, migration steps, known
 - `watch`：暫停時仍關閒置過久與已結案的 session（commit 4451b2e）。原因：暫停原本連收尾都不做，暫停幾天就留下一堆開著的 session；改成暫停只擋重開。
 - `README.md`「測試」段實測數字更新為 fujie `806677a` 疊本包 `294619c`：`check.py` WARN 2、FAIL 0；`run_tests.py` 過 30、不過 0、略過 1。原因：兩包都已前進，舊數字對不上現況。
 - guard-bypass 測試的 xfail 理由改通用說法（commit 0982390）。原因：原理由帶維護者工作區的內部編號。
+- hooks：新增 `post_edit_check.py`（編輯後即驗）與 `subagent_report_check.py`（子代理結束時查回報格式），附測試；未登記進角色設定檔，要用時自行登記（commit bd93b78）。原因：及早擋下格式錯誤；是否啟用留給使用者決定。
+- `subagent_report_check.py`：子代理用 SubagentHandback 交件時，改讀 `agent_transcript_path` 判斷後略過；加 3 個誤擋測試（commit 5969300）。原因：收尾句原被誤判成報告而擋 1 次。
+- hooks：狀態列 ctx 改印「ctx 壓縮窗 N%」，README 註明全窗比例看 `context_tokens / context_size`；加 Windows 長指令分割下的守門測試（commit 0e9cdcd）。原因：Claude Code 2.1.336 起 `used_percentage` 對自動壓縮窗算，舊標示易誤讀成全窗；長指令分割下的守門判定原本沒驗。
+- `notes.md`：加 auto mode 在 Claude Code 2.1.336、2.1.337 的行為變化（commit f133689）。原因：更新後新出現的拒絕先對這兩項查。
+- `README.md` 選配安裝第 4 步後加疊裝後的提交範例與不提交的後果（commit 97c01b8）。原因：疊完多出未追蹤夾與設定總表改動，原本沒說要不要提交。
+- `README.md` 方案一覽：骨架包改寫成「只附無依賴自檢」，跟 fujie、骨架包同一句（commit e8acaaf）。原因：骨架包實際附 1 支 `check.py`，原寫沒有工具跟實況不符。
+- 5 份 README 的行內倉內路徑與指令改用 `/`，圍欄內的 Windows 指令示範保留（commit 6bd25fe、294619c）。原因：疊進 fujie 後 `check.py` path-sep 報 WARN。
+- `README.md`「測試」段：刪掉沒有實測依據的第 1 次不過原因，改寫成原因未查（commit d9a98b0）。原因：原寫的 CPU 忙沒有依據。
 
 ### 遷移步驟 Migration steps
 1. 在本包 `git pull`。
