@@ -22,10 +22,10 @@ DAILY_KEY = 'common.session.daily_close'
 DAILY_DEFAULT = {'at': '20:00', 'done_grace_minutes': 20, 'roles': ['worker', 'reviewer']}   # maintainer 2026-11-24
 DAILY_STATE = '_daily_close'   # watch.state.json: date of the last applied pass
 WAITING_OVERDUE_KEY = 'common.watch.waiting_overdue_minutes'
-WAITING_OVERDUE_DEFAULT = 10   # maintainer 2026-11-27 item 6 (card L####)
+WAITING_OVERDUE_DEFAULT = 10   # maintainer 2026-11-27 item 6
 GONE_WAIT_S = 10
 DAILY_MAX = 8                  # per run: the scheduled task is killed after 5 minutes; the rest go in the next run
-# card L#### (user 2026-12-03): wake the lead so it runs up to the set time
+# wake the lead so it runs up to the set time
 DEADLINE_PRE_MIN = 30          # F4: once 30 minutes before the deadline, once at it
 DEADLINE_DUE_LATE_MIN = 60     # the 'due' wake still fires this long after the deadline (missed runs)
 DEADLINE_STATE = '_deadline'
@@ -301,7 +301,7 @@ def restart_args(common, pp, card, session, history, ref, fresh=False):
     return args
 
 
-# ---------- lead wake (F4 deadline, F8 interval) and not-started workers (F5), card L#### ----------
+# ---------- lead wake (deadline, interval) and not-started workers ----------
 
 def find_deadline(common, card, ref):
     """'deadline: 08:00' or 'deadline: 2026-12-03T08:00' in Waiting or the Must section -> datetime or None.
@@ -497,7 +497,7 @@ def run(root, apply=False, only=None, ref=None, alive_fn=default_alive, stop_fn=
     state_path = pp.usage / 'watch.state.json'
     state = common.read_json(state_path, {}) or {}
     if pp.pause.exists():
-        # card L####: pause stops restarts only; closing finished or stale sessions still runs (12-03..12-05 every
+        # pause stops restarts only; closing finished or stale sessions still runs (12-03..12-05 every
         # pass was paused, so the 20:00 wrap-up never ran and done workers stayed open)
         need, failed, lines = wrapup(common, pp, ref, apply, state, state_path, only, close_done, alive_fn, stop_fn,
                                      archive_fn, note_fn)

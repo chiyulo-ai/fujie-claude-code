@@ -23,7 +23,7 @@ NO_OWNER_ROLES = ('reviewer', 'baseline')
 # without a card; {short}: card short name without lead-. baseline is free-form.
 NAME_FORMATS = {'lead': r'lead\d*', 'sub-lead': r'sub-lead-{short}(-\d+)?',
                 'worker': r'{wtype}-{cid}(-\d+)?', 'reviewer': r'reviewer-{cid}(-\d+)?'}
-REMOTE_ROLES = ('lead', 'sub-lead', 'worker', 'reviewer')   # Remote Control on by default; baseline off (maintainer 2026-11-23, card L####)
+REMOTE_ROLES = ('lead', 'sub-lead', 'worker', 'reviewer')   # Remote Control on by default; baseline off
 REVIEW_DIR = '20_shared/20_work/cards/reviews'   # review result file: <REVIEW_DIR>/<card id>.md (wf-10); '/' works on every OS (co-19)
 DEFAULT_TIER = {'lead': 'strong/high', 'sub-lead': 'strong/medium', 'worker': 'strong/medium',
                 'reviewer': 'strong/medium', 'baseline': 'standard/medium'}
@@ -45,7 +45,7 @@ EFFORTS = ('low', 'medium', 'high', 'xhigh', 'max')
 BASE_ENV = {'CLAUDE_CODE_RETRY_WATCHDOG': '1', 'CLAUDE_CODE_DISABLE_FAST_MODE': '1', 'PYTHONUTF8': '1'}
 CLEAR_ENV = ('ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN')
 # --billing api: Claude Code runs this helper for the key (settings apiKeyHelper), so the value never sits in env,
-# the settings file, the spec or the launch record. Remote Control refuses apiKeyHelper auth (card L#### D4).
+# the settings file, the spec or the launch record. Remote Control refuses apiKeyHelper auth.
 API_KEY_HELPER = HERE / 'api_key_helper.py'
 # Paying needs the user's consent for that one launch (au-04, au-05): the lead card's Decisions hold an unused line
 # 'YYYY-MM-DD HH:mm 使用者同意：API 計費 <card id>' younger than BILLING_GRANT_HOURS; a real launch spends it.
@@ -166,7 +166,7 @@ def lead_rotation(pp, session, warn):
 def seven_day_downgrade(pp, tier, role=None):
     """rs-08: (new tier or None, note). frontier -> the setting's tier when 7d >= percent and the reset is more than
     min_hours_to_reset away; within seven_day_last_day's hours frontier stays. Roles in the setting's exempt_roles
-    keep frontier (card L#### F9, maintainer 2026-12-03: the lead is always frontier)."""
+    keep frontier."""
     down = common.get_setting(pp, SEVEN_DAY_DOWN)
     if tier != 'frontier' or not isinstance(down, dict):
         return None, ''
@@ -372,7 +372,7 @@ def pick_name(pp, role, wtype, card, given, resume):
 def first_prompt(pp, role, card, resume, given):
     if given:
         return given
-    # templates shared with records.py, which skips them as launcher text (card L####)
+    # templates shared with records.py, which skips them as launcher text
     fp = load_module('ai_first_prompts', pp.cli / 'records' / 'first_prompts.py').ZH
     if not card:
         return fp['no_lead'] if role == 'lead' else fp['no_card']
@@ -582,7 +582,7 @@ def card_log(pp, card, line):
 
 
 def send_review(pp, card, session):
-    """card L#### D5: log 送審 on the task card once the reviewer is up; the session is open either way, so failure only warns."""
+    """log 送審 on the task card once the reviewer is up; the session is open either way, so failure only warns."""
     tool = pp.cli / 'card' / 'card.py'
     argv = [sys.executable, str(tool), '--root', str(pp.root), 'send-review', str(card['path']), '--reviewer', session, '--apply']
     try:
@@ -626,7 +626,7 @@ def fill_owner(pp, card, session, role, warn):
     if owner and (role == 'lead' or common.session_process_alive(pp, owner) is True):
         warn('卡的 owner 是 %s，不是 %s：收工閘門不會管這個 session（交棒先跑 handoff.py start）' % (owner, session))
         return False
-    # card L#### D3: the old owner is not running, so this session takes the card over
+    # the old owner is not running, so this session takes the card over
     line = ('%s 啟動器：owner 由 %s 改為 %s（%s 已不在跑）' % (stamp, owner, session, owner) if owner
             else '%s 啟動器：owner 設為 %s' % (stamp, session))
     try:
@@ -653,7 +653,7 @@ def owner_guard(pp, card, session, force, warn, role='worker'):
     """One card, one session pushing it (K04): refuse when the owner is another session still running.
     Handoff passes: handoff.py start writes the receiver's name as owner before printing the launch command,
     so the receiver launches with owner == its own name. Owner dead: refuse too when the watch will reopen it
-    (card L#### D2; not for lead, whom the user may start fresh); else old behaviour."""
+    (not for lead, whom the user may start fresh); else old behaviour."""
     owner = common.card_field(card, 'owner')
     if not owner or common.safe_name(owner) == session:
         return
@@ -674,7 +674,7 @@ def owner_guard(pp, card, session, force, warn, role='worker'):
 
 
 def same_name_guard(pp, session):
-    """One name, one process (card L####): on 2026-11-29 the watch and handoff's printed command both
+    """One name, one process: on 2026-11-29 the watch and handoff's printed command both
     launched lead<N>, because --name skips the uniqueness check and owner_guard passes when owner == session.
     No launch record or a dead pid: old behaviour. --force-owner does not override this."""
     if common.session_process_alive(pp, session) is not True:
@@ -705,7 +705,7 @@ def quiet_startupinfo():
 
 
 def display_name(role, session, card, given=None):
-    """The one display string: window title and Remote Control name (F08, card L####). --title wins;
+    """The one display string: window title and Remote Control name. --title wins;
     lead = session name; others = session｜first 20 chars of the card title.
     wt.exe treats ';' as a command separator, so it is replaced. --name stays the session name."""
     t = given or ''

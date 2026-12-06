@@ -39,14 +39,14 @@ def test_hook_scripts_reads_args_and_command_strings(tmp_path):
 def test_preflight_all_present_is_ok(tmp_path, monkeypatch):
     mod = load()
     monkeypatch.delenv('AI_CLAUDE_BIN', raising=False)
-    monkeypatch.setattr(mod.shutil, 'which', lambda name: 'C:/bin/claude.exe' if name == 'claude' else None)
+    monkeypatch.setattr(mod.shutil, 'which', lambda name: '/fake/bin/claude.exe' if name == 'claude' else None)
     h = tmp_path / 'h.py'
     h.write_text('', encoding='utf-8')
     (tmp_path / '.claude').mkdir()
     (tmp_path / '.claude/settings.json').write_text('{}', encoding='utf-8')
     out = mod.preflight(types.SimpleNamespace(root=tmp_path), settings_for(h.as_posix()))
     assert levels(out) == ['OK', 'OK', 'OK']
-    assert out[0][1] == '找到 claude CLI：C:/bin/claude.exe' and out[1][1] == 'hook 檔 1 個都在'
+    assert out[0][1] == '找到 claude CLI：/fake/bin/claude.exe' and out[1][1] == 'hook 檔 1 個都在'
 
 
 def test_preflight_reports_each_missing_item_with_fix(tmp_path, monkeypatch):
@@ -63,7 +63,7 @@ def test_preflight_reports_each_missing_item_with_fix(tmp_path, monkeypatch):
 
 def test_preflight_bad_project_settings_json_fails(tmp_path, monkeypatch):
     mod = load()
-    monkeypatch.setenv('AI_CLAUDE_BIN', 'C:/bin/claude.exe')
+    monkeypatch.setenv('AI_CLAUDE_BIN', '/fake/bin/claude.exe')
     (tmp_path / '.claude').mkdir()
     (tmp_path / '.claude/settings.json').write_text('{bad', encoding='utf-8')
     out = mod.preflight(types.SimpleNamespace(root=tmp_path), {})

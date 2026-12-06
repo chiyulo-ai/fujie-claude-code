@@ -39,7 +39,7 @@ def test_line_with_quota(root):
 
 
 def test_line_shows_extra_windows_in_force(root):
-    # card L####: an extra window in quota.json (e.g. a per-model weekly one) gets its own part; a reset one does not
+    # an extra window in quota.json (e.g. a per-model weekly one) gets its own part; a reset one does not
     pp = common.paths(root)
     common.write_json(pp.quota, {
         'captured_epoch': NOW.timestamp(),
@@ -52,7 +52,7 @@ def test_line_shows_extra_windows_in_force(root):
 
 
 def test_reset_window_not_started_is_inferred_zero(root):
-    # card L####: the old 5h window had reset and no session had a reply in the new one yet
+    # the old 5h window had reset and no session had a reply in the new one yet
     pp = common.paths(root)
     common.write_json(pp.quota, {
         'captured_epoch': (NOW - timedelta(hours=4)).timestamp(),
@@ -149,7 +149,7 @@ def test_subagent_and_bad_input_are_silent(root):
     assert run_script('turn_line', b'{bad', env(root)) == (0, '')
 
 
-# ---------- machine load (card L####) ----------
+# ---------- machine load ----------
 
 GB = 1024 ** 3
 LOAD = {'cpu': 23.4, 'mem': (int(5.2 * GB), 33.2), 'sessions': 10}
@@ -233,7 +233,7 @@ def test_limits_come_from_settings(root):
     assert m.load_limits(pp) == m.DEFAULT_LOAD_LIMITS
 
 
-# card L####: the lead's line carries the cc-update reminder; the due rule itself is tested with cc_update.py
+# the lead's line carries the cc-update reminder; the due rule itself is tested with cc_update.py
 CC_UPDATE_SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', '..', '30_tools', 'cli', 'cc-update',
                              'cc_update.py')
 

@@ -1,4 +1,4 @@
-# launch.py session names (card L####, council C5/K6): lead<N> numbering, --name format WARN, relaunch keeps a dead
+# launch.py session names: lead<N> numbering, --name format WARN, relaunch keeps a dead
 # owner's name or takes the card over. Reuses the fixtures of test_launch.py (fake claude, temp root); nothing real starts.
 import importlib.util
 import json
@@ -85,7 +85,7 @@ def test_relaunch_keeps_dead_owner_name(root):
 
 
 def test_relaunch_with_watch_on_still_refused(root):
-    # card L#### D2 stays: the watch reopens the dead owner, so the manual launch neither reuses the name nor runs
+    # the watch reopens the dead owner, so the manual launch neither reuses the name nor runs
     c = card(root, owner='builder-L0002')
     owner_record(root, 'builder-L0002', exited_at='2026-12-02T23:30:00', exit_code=0)
     code, out = run(root, 'worker', '--card', str(c), '--no-remote', '--dry-run')
@@ -119,7 +119,7 @@ def dry_names(out):
 
 
 def test_remote_name_equals_window_title(root):
-    # F08 (card L####): Remote Control shows the window title string; --name (the SendMessage address) stays the session name
+    # F08: Remote Control shows the window title string; --name (the SendMessage address) stays the session name
     c = card(root, owner='')
     for args, session, title in ((('lead',), 'lead1', 'lead1'),
                                  (('worker', '--card', str(c)), 'builder-L0002', 'builder-L0002｜demo'),

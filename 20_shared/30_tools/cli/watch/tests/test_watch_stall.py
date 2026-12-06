@@ -1,4 +1,4 @@
-# watch.py: lead stall fixes from card L#### (audit L#### F4 F5, lead<N> F8), replaying 2026-12-03:
+# watch.py: lead stall fixes, replaying 2026-12-03:
 # the lead card's Next held only "collect L####" while L#### was on Running, and nothing woke the lead again.
 from datetime import timedelta
 
@@ -55,7 +55,7 @@ def prompt_of(args):
 
 
 def test_fixed_values():
-    # te-06: values from card L#### Done when D1 and lead<N>
+    # te-06: values fixed by the fix's Done when
     assert (w.DEADLINE_PRE_MIN, w.NOT_STARTED_MIN, w.LEAD_WAKE_DEFAULT) == (30, 10, 40)
     assert w.LEAD_WAKE_KEY == 'common.autonomy.lead_wake_minutes'
 

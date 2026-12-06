@@ -8,7 +8,7 @@ import common
 
 ROLES = ('worker', 'reviewer', 'sub-lead')
 ROLE_NAME = 'lead'  # the role, not a session; always means the lead card's current owner
-LEAD_NAME = re.compile(r'lead(?:-?\d+)?', re.I)  # card L####: launch.py pick_name numbers 'lead-2', --name gives 'lead<N>'
+LEAD_NAME = re.compile(r'lead(?:-?\d+)?', re.I)  # launch.py pick_name numbers 'lead-2', --name gives 'lead<N>'
 SUB_LEAD_PREFIX = 'sub-lead-'
 SUB_LEAD_NAME = re.compile(r'sub-lead-[a-z0-9][a-z0-9-]*', re.I)
 
@@ -21,7 +21,7 @@ def _cards(pp):
 
 def exact_lead_card(pp):
     """'<id>_lead.md' only (doing first, then not done). No fallback to other kind-lead cards: sub-lead cards
-    are kind lead too (card L####, council C5)."""
+    are kind lead too."""
     group = [p for p in _cards(pp) if common.card_short(p) == 'lead']
     live = [p for p in group if common.card_field(common.read_card(p), 'status') != 'done']
     doing = [p for p in live if common.card_field(common.read_card(p), 'status') == 'doing']

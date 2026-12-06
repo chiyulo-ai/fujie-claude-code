@@ -18,7 +18,7 @@ LOAD_KEY = 'claude-code.hooks.load_limits'
 DEFAULT_LOAD_LIMITS = {'cpu_pct': 85, 'mem_free_pct': 15, 'sessions': 12}   # fallback when the setting is unreadable
 CPU_SAMPLE_SECONDS = 0.1                  # two samples this far apart; keeps the whole load read under 200 ms
 CLAUDE_EXE = 'claude.exe'
-CC_UPDATE_TOOL = ('cc-update', 'cc_update.py')   # under pp.cli; the due rule lives there (card L####)
+CC_UPDATE_TOOL = ('cc-update', 'cc_update.py')   # under pp.cli; the due rule lives there
 
 
 def quota_text(pp, ref):

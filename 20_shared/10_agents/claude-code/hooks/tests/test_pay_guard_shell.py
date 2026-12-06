@@ -1,4 +1,4 @@
-# pay_guard.py shell tokens (card L####): regex guards skip words in text positions; real commands stay blocked.
+# pay_guard.py shell tokens: regex guards skip words in text positions; real commands stay blocked.
 # Samples marked "log" are false positives from 20_shared/20_work/usage/blocked.log (user paths replaced by u).
 import json
 import shutil
@@ -8,6 +8,7 @@ import pytest
 
 import common
 from conftest import HOOKS, load
+from conftest import C_DRIVE, D_DRIVE, IDN  # noqa: E402,F401
 
 m = load('pay_guard')
 REAL = Path(HOOKS).resolve().parents[3] / '10_rulebook' / 'denylist.json'
@@ -24,11 +25,11 @@ def hit(root, data, role, tool, cmd):
     return r[0]['id'] if r else None
 
 
-# log: blocked before card L####, allowed now. (role, tool, command, rule that used to block)
+# log: blocked before the word-level rewrite, allowed now. (role, tool, command, rule that used to block)
 ALLOW = [
     ('worker', 'PowerShell', 'python 20_shared\\30_tools\\cli\\card\\card.py state L0369 --now "補件 01:45：git push 放行 my-site 兩庫" --apply', 'push'),
-    ('sub-lead', 'PowerShell', 'Test-Path 30_workspace\\30_projects\\40_brand\\my-site\\sample.txt && python 20_shared\\30_tools\\cli\\card\\card.py do L0335 --waiting "使用者回 01:09 問題 Q1–Q5" --log "已整理 20_shared/40_identity/" --apply', 'identity-read'),
-    ('reviewer', 'PowerShell', 'cd C:\\repo && git blame -L 195,195 20_shared/20_work/cards/L0001_lead.md; git diff --stat HEAD -- 20_shared/20_work/cards/L0001_lead.md; git log --oneline -1 --format=\'%h %ci %s\' -- 20_shared/40_identity/.gitignore', 'identity-read'),
+    ('sub-lead', 'PowerShell', f'Test-Path 30_workspace\\30_projects\\40_brand\\my-site\\sample.txt && python 20_shared\\30_tools\\cli\\card\\card.py do L0335 --waiting "使用者回 01:09 問題 Q1–Q5" --log "已整理 20_shared/{IDN}/" --apply', 'identity-read'),
+    ('reviewer', 'PowerShell', f'cd C:\\repo && git blame -L 195,195 20_shared/20_work/cards/L0001_lead.md; git diff --stat HEAD -- 20_shared/20_work/cards/L0001_lead.md; git log --oneline -1 --format=\'%h %ci %s\' -- 20_shared/{IDN}/.gitignore', 'identity-read'),
     ('reviewer', 'PowerShell', 'python 20_shared\\10_agents\\claude-code\\launch\\launch.py worker --card L0021 --type builder --dry-run', 'session-open'),
     ('reviewer', 'PowerShell', 'python 20_shared\\10_agents\\claude-code\\launch\\launch.py lead --name x --dry-run 2>&1 | Select-Object -First 12', 'session-open'),
     ('worker', 'PowerShell', 'python 20_shared/10_agents/claude-code/launch/launch.py --help', 'session-open'),
@@ -74,12 +75,12 @@ def test_samples_hit_the_raw_regex(data, role, tool, cmd, old):
     ('PowerShell', 'python brainstorm.py --apply --provider x', 'paid-guard'),
     ('Bash', 'git commit -m "$(curl -s https://api.deepseek.com/x)"', 'paid-guard'),
     # secret read
-    ('PowerShell', 'Get-Content 20_shared\\40_identity\\github.key', 'identity-read'),
-    ('Bash', 'cat 20_shared/40_identity/*.key', 'identity-read'),
-    ('Bash', 'git log -p -- 20_shared/40_identity/', 'identity-read'),
-    ('PowerShell', 'Get-Content 20_shared\\40_identity\\..\\40_identity\\a.key', 'identity-read'),
-    ('PowerShell', 'python card.py do L1 --log x; Get-Content 20_shared/40_identity/a.key', 'identity-read'),
-    ('Bash', 'grep -r token 20_shared/40_identity/a.key', 'identity-read'),
+    ('PowerShell', f'Get-Content 20_shared\\{IDN}\\github.key', 'identity-read'),
+    ('Bash', f'cat 20_shared/{IDN}/*.key', 'identity-read'),
+    ('Bash', f'git log -p -- 20_shared/{IDN}/', 'identity-read'),
+    ('PowerShell', f'Get-Content 20_shared\\{IDN}\\..\\{IDN}\\a.key', 'identity-read'),
+    ('PowerShell', f'python card.py do L1 --log x; Get-Content 20_shared/{IDN}/a.key', 'identity-read'),
+    ('Bash', f'grep -r token 20_shared/{IDN}/a.key', 'identity-read'),
     # session-open: --inner runs before --dry-run; a dry run piped into a real launch still runs it
     ('PowerShell', 'python 20_shared\\10_agents\\claude-code\\launch\\launch.py worker --inner --dry-run', 'session-open'),
     ('PowerShell', 'python launch.py lead --dry-run; python launch.py lead', 'session-open'),
@@ -91,56 +92,56 @@ def test_samples_hit_the_raw_regex(data, role, tool, cmd, old):
     ('Bash', 'rg -n x a.txt && rm -rf build', 'no-direct-delete'),
     ('Bash', 'grep -r -n token . && git clean -fd', 'no-direct-delete'),
     # identity: a label file read through the shell stays blocked; only .gitignore passes (a4-F14)
-    ('PowerShell', 'Get-Content 20_shared\\40_identity\\a.txt.label.md', 'identity-read'),
+    ('PowerShell', f'Get-Content 20_shared\\{IDN}\\a.txt.label.md', 'identity-read'),
     # review L####: a path after a flag or operator is never taken for text
-    ('Bash', 'cat -- -match 20_shared/40_identity/a.key', 'identity-read'),
-    ('PowerShell', "Get-Content -match '20_shared\\40_identity\\a.key'", 'identity-read'),
-    ('Bash', 'grep --color x 20_shared/40_identity/a.key', 'identity-read'),
-    ('Bash', 'grep --color "x" 20_shared/40_identity/a.key', 'identity-read'),
-    ('Bash', 'grep --unknown-flag "x" 20_shared/40_identity/a.key', 'identity-read'),
-    ('PowerShell', 'Select-String -Simple x 20_shared\\40_identity\\a.key', 'identity-read'),
-    ('PowerShell', "Select-String -Simple 'x' 20_shared\\40_identity\\a.key", 'identity-read'),
-    ('PowerShell', "Select-String -Pa '20_shared\\40_identity\\a.key' x", 'identity-read'),
-    ('Bash', 'git show -m HEAD:20_shared/40_identity/a.key', 'identity-read'),
-    ('Bash', 'git log -m -- 20_shared/40_identity/a.key', 'identity-read'),
-    ('Bash', 'git -C . show -m HEAD:20_shared/40_identity/a.key', 'identity-read'),
+    ('Bash', f'cat -- -match 20_shared/{IDN}/a.key', 'identity-read'),
+    ('PowerShell', f"Get-Content -match '20_shared\\{IDN}\\a.key'", 'identity-read'),
+    ('Bash', f'grep --color x 20_shared/{IDN}/a.key', 'identity-read'),
+    ('Bash', f'grep --color "x" 20_shared/{IDN}/a.key', 'identity-read'),
+    ('Bash', f'grep --unknown-flag "x" 20_shared/{IDN}/a.key', 'identity-read'),
+    ('PowerShell', f'Select-String -Simple x 20_shared\\{IDN}\\a.key', 'identity-read'),
+    ('PowerShell', f"Select-String -Simple 'x' 20_shared\\{IDN}\\a.key", 'identity-read'),
+    ('PowerShell', f"Select-String -Pa '20_shared\\{IDN}\\a.key' x", 'identity-read'),
+    ('Bash', f'git show -m HEAD:20_shared/{IDN}/a.key', 'identity-read'),
+    ('Bash', f'git log -m -- 20_shared/{IDN}/a.key', 'identity-read'),
+    ('Bash', f'git -C . show -m HEAD:20_shared/{IDN}/a.key', 'identity-read'),
     ('PowerShell', 'Select-String -Simple x \\\\server\\share\\a.txt', 'unc-path'),
     ('PowerShell', "Get-Item -match '\\\\server\\share\\a.txt'", 'unc-path'),
     # review L#### round 2: -- ends options; clustered short flags; positive filters; other card.py; own list
-    ('Bash', 'grep -- -e 20_shared/40_identity/k.txt', 'identity-read'),
-    ('Bash', 'rg -- -e 20_shared/40_identity/k.txt', 'identity-read'),
-    ('Bash', 'grep -rn -- -e 20_shared/40_identity', 'identity-read'),
-    ('Bash', 'grep -- "x" -e 20_shared/40_identity/k.txt', 'identity-read'),
-    ('Bash', 'grep -rnf "20_shared/40_identity/k.txt" x', 'identity-read'),
-    ('Bash', 'rg -nf "20_shared/40_identity/k.txt" x', 'identity-read'),
-    ('Bash', 'grep -f "20_shared/40_identity/k.txt" x', 'identity-read'),
-    ('Bash', 'grep --file="20_shared/40_identity/k.txt" x', 'identity-read'),
-    ('PowerShell', "Get-ChildItem 20_shared -Recurse | Where-Object { $_.FullName -match '40_identity' } | Get-Content",
+    ('Bash', f'grep -- -e 20_shared/{IDN}/k.txt', 'identity-read'),
+    ('Bash', f'rg -- -e 20_shared/{IDN}/k.txt', 'identity-read'),
+    ('Bash', f'grep -rn -- -e 20_shared/{IDN}', 'identity-read'),
+    ('Bash', f'grep -- "x" -e 20_shared/{IDN}/k.txt', 'identity-read'),
+    ('Bash', f'grep -rnf "20_shared/{IDN}/k.txt" x', 'identity-read'),
+    ('Bash', f'rg -nf "20_shared/{IDN}/k.txt" x', 'identity-read'),
+    ('Bash', f'grep -f "20_shared/{IDN}/k.txt" x', 'identity-read'),
+    ('Bash', f'grep --file="20_shared/{IDN}/k.txt" x', 'identity-read'),
+    ('PowerShell', f"Get-ChildItem 20_shared -Recurse | Where-Object {{ $_.FullName -match '{IDN}' }} | Get-Content",
      'identity-read'),
-    ('PowerShell', "Get-ChildItem 20_shared -Recurse | Where-Object FullName -like '*40_identity*' | Get-Content",
+    ('PowerShell', f"Get-ChildItem 20_shared -Recurse | Where-Object FullName -like '*{IDN}*' | Get-Content",
      'identity-read'),
-    ('PowerShell', "Get-ChildItem -Recurse | ? FullName -cmatch '40_identity' | Get-Content", 'identity-read'),
-    ('Bash', 'python x/card.py do L1 --log "20_shared/40_identity/k.txt"', 'identity-read'),
-    ('Bash', 'python card.py do L1 --log "$(cat 20_shared/40_identity/k.txt)"', 'identity-read'),
-    ('PowerShell', 'python card.py do L1 --log "$(Get-Content 20_shared\\40_identity\\k.txt)"', 'identity-read'),
-    ('PowerShell', 'python card.py do L1 --log (Get-Content 20_shared\\40_identity\\k.txt)', 'identity-read'),
-    ('Bash', 'git commit -m "`cat 20_shared/40_identity/k.txt`"', 'identity-read'),
-    ('Bash', 'git commit -F 20_shared/40_identity/k.txt', 'identity-read'),
-    ('Bash', 'git commit -m x -- -m 20_shared/40_identity/k.txt', 'identity-read'),
-    ('Bash', 'findstr /g:20_shared/40_identity/k.txt "x" a.txt', 'identity-read'),
-    ('PowerShell', "Select-String -Pattern 'x' -- '20_shared\\40_identity\\k.txt'", 'identity-read'),
-    ('PowerShell', "Select-String 'x' -Path '20_shared\\40_identity\\k.txt'", 'identity-read'),
-    ('PowerShell', "$p = '20_shared\\40_identity\\k.txt'; $p -notmatch 'x'; Get-Content $p", 'identity-read'),
-    ('Bash', 'grep "x" f <20_shared/40_identity/k.txt', 'identity-read'),
-    ('Bash', 'python card.py do L1 --log x <<EOF\n20_shared/40_identity/k.txt\nEOF', 'identity-read'),
+    ('PowerShell', f"Get-ChildItem -Recurse | ? FullName -cmatch '{IDN}' | Get-Content", 'identity-read'),
+    ('Bash', f'python x/card.py do L1 --log "20_shared/{IDN}/k.txt"', 'identity-read'),
+    ('Bash', f'python card.py do L1 --log "$(cat 20_shared/{IDN}/k.txt)"', 'identity-read'),
+    ('PowerShell', f'python card.py do L1 --log "$(Get-Content 20_shared\\{IDN}\\k.txt)"', 'identity-read'),
+    ('PowerShell', f'python card.py do L1 --log (Get-Content 20_shared\\{IDN}\\k.txt)', 'identity-read'),
+    ('Bash', f'git commit -m "`cat 20_shared/{IDN}/k.txt`"', 'identity-read'),
+    ('Bash', f'git commit -F 20_shared/{IDN}/k.txt', 'identity-read'),
+    ('Bash', f'git commit -m x -- -m 20_shared/{IDN}/k.txt', 'identity-read'),
+    ('Bash', f'findstr /g:20_shared/{IDN}/k.txt "x" a.txt', 'identity-read'),
+    ('PowerShell', f"Select-String -Pattern 'x' -- '20_shared\\{IDN}\\k.txt'", 'identity-read'),
+    ('PowerShell', f"Select-String 'x' -Path '20_shared\\{IDN}\\k.txt'", 'identity-read'),
+    ('PowerShell', f"$p = '20_shared\\{IDN}\\k.txt'; $p -notmatch 'x'; Get-Content $p", 'identity-read'),
+    ('Bash', f'grep "x" f <20_shared/{IDN}/k.txt', 'identity-read'),
+    ('Bash', f'python card.py do L1 --log x <<EOF\n20_shared/{IDN}/k.txt\nEOF', 'identity-read'),
     # review L#### nit: -not / ! before a negative operator makes it positive (double negation)
-    ('PowerShell', "Get-ChildItem 20_shared -Recurse | Where-Object { -not ($_.FullName -notmatch '40_identity') } "
+    ('PowerShell', f"Get-ChildItem 20_shared -Recurse | Where-Object {{ -not ($_.FullName -notmatch '{IDN}') }} "
                    "| Get-Content", 'identity-read'),
-    ('PowerShell', "Get-ChildItem -Recurse | Where-Object { !($_.FullName -notlike '*40_identity*') } | Get-Content",
+    ('PowerShell', f"Get-ChildItem -Recurse | Where-Object {{ !($_.FullName -notlike '*{IDN}*') }} | Get-Content",
      'identity-read'),
-    ('PowerShell', "Get-ChildItem -Recurse | ? { -NOT $_.FullName -cnotmatch '40_identity' } | Get-Content",
+    ('PowerShell', f"Get-ChildItem -Recurse | ? {{ -NOT $_.FullName -cnotmatch '{IDN}' }} | Get-Content",
      'identity-read'),
-    ('PowerShell', "Get-ChildItem -Recurse | % { if (! ($_.FullName -inotlike '*40_identity*')) { Get-Content $_ } }",
+    ('PowerShell', f"Get-ChildItem -Recurse | % {{ if (! ($_.FullName -inotlike '*{IDN}*')) {{ Get-Content $_ }} }}",
      'identity-read'),
 ])
 def test_real_commands_still_blocked(root, data, tool, cmd, want):
@@ -164,7 +165,7 @@ def test_lex_refuses_what_it_cannot_split(tool, cmd):
 
 # a4-F02 class 2: escaped paths in regex literals of a PowerShell filter; and the case test_pay_guard.py flips.
 @pytest.mark.parametrize('tool,cmd', [
-    ('PowerShell', "$root='C:\\repo\\30_workspace'; $ex='\\\\(node_modules|dist)\\\\'; "
+    ('PowerShell', f"$root='{C_DRIVE}\\repo\\30_workspace'; $ex='\\\\(node_modules|dist)\\\\'; "
                    "Get-ChildItem $root -Recurse | Where-Object { $_.FullName -notmatch $ex }"),
     ('PowerShell', "Get-ChildItem -Recurse | Where-Object FullName -notmatch '\\\\.git\\\\'"),
     ('PowerShell', "Get-ChildItem -Recurse | ? FullName -notlike '*\\\\node_modules\\\\*'"),
@@ -234,7 +235,7 @@ def test_fixed_values():
     assert m.IDENTITY_META == ('.gitignore',)
     assert m.SESSION_TARGETS == ('launch.py', 'session_stop.py', 'claude')
     assert m.PS_MATCH_OPS == {'-notmatch', '-inotmatch', '-cnotmatch', '-notlike', '-inotlike', '-cnotlike'}
-    assert m.TEXT_SCRIPTS.match('card.py') and m.TEXT_SCRIPTS.match('C:\\repo\\20_shared\\30_tools\\cli\\card\\card.py')
+    assert m.TEXT_SCRIPTS.match('card.py') and m.TEXT_SCRIPTS.match(f'{C_DRIVE}\\repo\\20_shared\\30_tools\\cli\\card\\card.py')
     assert m.TEXT_SCRIPTS.match('20_shared/30_tools/cli/handoff/handoff.py') and not m.TEXT_SCRIPTS.match('x/card.py')
     assert {'bash', 'sh', 'pwsh', 'powershell', 'cmd', 'iex', 'invoke-expression', 'eval', 'start-process',
             'xargs', 'ssh', 'sudo', 'schtasks', 'add-type'} <= m.EXEC_WORDS

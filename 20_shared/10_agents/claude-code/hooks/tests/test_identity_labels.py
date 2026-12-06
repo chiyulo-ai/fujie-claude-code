@@ -8,6 +8,7 @@ import pytest
 
 import common
 from conftest import HOOKS, load
+from conftest import C_DRIVE, D_DRIVE, IDN  # noqa: E402,F401
 
 m = load('pay_guard')
 REAL = Path(HOOKS).resolve().parents[3] / '10_rulebook' / 'denylist.json'
@@ -25,7 +26,7 @@ def hit(root, data, tool, **ti):
 
 
 def idp(root, name):
-    return str(root / '20_shared' / '40_identity' / '10_u' / '40_k') + '\\' + name
+    return str(root / '20_shared' / f'{IDN}' / '10_u' / '40_k') + '\\' + name
 
 
 @pytest.mark.parametrize('name,want', [
@@ -56,11 +57,11 @@ def test_write_opens_only_labels_and_readme(root, data, name, want):
 
 
 def test_grep_never_searches_the_folder(root, data):
-    assert hit(root, data, 'Grep', pattern='x', path=str(root / '20_shared' / '40_identity')) == 'identity-read'
+    assert hit(root, data, 'Grep', pattern='x', path=str(root / '20_shared' / f'{IDN}')) == 'identity-read'
     assert hit(root, data, 'Grep', pattern='x', path=idp(root, '')) == 'identity-read'
     assert hit(root, data, 'Grep', pattern='x', path=idp(root, 'k.txt.label.md')) is None
     assert hit(root, data, 'Grep', pattern='x', path=str(root / '20_shared' / '20_work')) is None
 
 
 def test_shell_still_blocked(root, data):
-    assert hit(root, data, 'PowerShell', command='Get-Content 20_shared\\40_identity\\a.txt.label.md') == 'identity-read'
+    assert hit(root, data, 'PowerShell', command=f'Get-Content 20_shared\\{IDN}\\a.txt.label.md') == 'identity-read'

@@ -1,4 +1,4 @@
-# stop_gate.py rule 0s (card L####, user 2026-11-30): a turn-ending reply is never blocked by 0s;
+# stop_gate.py rule 0s: a turn-ending reply is never blocked by 0s;
 # lead, sub-lead, worker and reviewer replies write 1 tab-separated line to usage\logs\silent-text\<yyyyMMdd>.log.
 from datetime import datetime
 
@@ -52,7 +52,7 @@ def test_log_failure_does_not_break_gate(root, monkeypatch):
 
 
 def test_final_shape_from_settings(root, monkeypatch):
-    # card L####: worker / reviewer final reply judged by settings; still never blocks
+    # worker / reviewer final reply judged by settings; still never blocks
     vals = {m.FINAL_LINES_KEY: 1, m.FINAL_REGEX_KEY: '^\\d{2}:\\d{2} \\S.*｜Next：\\S.*$'}
     monkeypatch.setattr(m.common, 'get_setting', lambda pp, sid, d=None: vals.get(sid, d))
     assert (m.FINAL_ROLES, m.FINAL_LINES_KEY, m.FINAL_REGEX_KEY) == (

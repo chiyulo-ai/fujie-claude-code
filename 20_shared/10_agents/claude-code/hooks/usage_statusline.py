@@ -79,7 +79,7 @@ def track_activity(prev, data, now_epoch):
 
 def extra_keys(rl):
     """Windows in rate_limits other than five_hour and seven_day that carry used_percentage and resets_at.
-    The docs list no per-model window (card L####); this keeps any that a later version adds, under its own key."""
+    The docs list no per-model window; this keeps any that a later version adds, under its own key."""
     known = {k for k, _ in WINDOWS}
     return sorted(k for k in rl if isinstance(k, str) and k not in known and pick_window(rl, k))
 

@@ -117,7 +117,7 @@ def test_statusline_missing_window_carries_previous_as_stale(root):
 
 
 def test_statusline_records_keys_and_extra_windows(root):
-    # card L####: no per-model weekly field is documented; keep any extra window a later version sends
+    # no per-model weekly field is documented; keep any extra window a later version sends
     p = sl_payload()
     wk = (NOW + timedelta(days=3)).timestamp()
     p['rate_limits']['seven_day_frontier'] = {'used_percentage': 76, 'resets_at': wk}
@@ -164,6 +164,58 @@ def test_root_guard_write(root, rel, want):
 ])
 def test_root_guard_shell(root, cmd, want):
     assert rg_decide(root, 'PowerShell', command=cmd) == want
+
+
+def rg_at(root, tool_name, cmd, cwd):
+    p = {'hook_event_name': 'PreToolUse', 'tool_name': tool_name, 'tool_input': {'command': cmd}, 'cwd': str(cwd)}
+    out = call_main(rg.main, p)
+    return json.loads(out)['hookSpecificOutput']['permissionDecision'] if out else None
+
+
+# root_guard: write, copy and redirect verbs; variables and wildcards on removals; Bash, case and '..' counter-examples.
+@pytest.mark.parametrize('tool_name,cmd,want', [
+    ('PowerShell', 'Copy-Item 20_shared\\a.txt 40_new.txt', 'deny'),
+    ('PowerShell', 'COPY-ITEM 20_shared\\a.txt -Destination NEW.md', 'deny'),
+    ('PowerShell', 'Set-Content junk.txt hi', 'deny'),
+    ('PowerShell', '"x" | Out-File -FilePath junk.txt', 'deny'),
+    ('PowerShell', 'echo hi > junk.txt', 'deny'),
+    ('PowerShell', 'echo hi >> AGENTS.md', 'deny'),
+    ('PowerShell', 'Move-Item $src 20_shared', 'deny'),
+    ('PowerShell', 'Remove-SafeItem 9*', 'deny'),
+    ('PowerShell', 'Set-Content 20_shared\\a.txt hi -Encoding utf8', None),
+    ('PowerShell', 'Set-Content -Path 20_shared\\a.txt -Value hi', None),
+    ('PowerShell', 'echo hi > 20_shared\\a.txt', None),
+    ('PowerShell', 'git status 2>$null', None),
+    ('PowerShell', 'Get-Date > nul', None),
+    ('PowerShell', 'echo "a > b"', None),
+    ('PowerShell', 'Copy-Item 10_rulebook 20_shared\\backup -Recurse', None),
+    ('PowerShell', 'Remove-SafeItem 20_shared\\x\\*.tmp', None),
+    ('Bash', 'touch newfile.txt', 'deny'),
+    ('Bash', 'cp 20_shared/a.txt junk.md', 'deny'),
+    ('Bash', 'echo hi > junk.txt', 'deny'),
+    ('Bash', 'Mkdir 40_new', 'deny'),
+    ('Bash', 'rm $f', 'deny'),
+    ('Bash', 'unlink 3*', 'deny'),
+    ('Bash', 'mv ~/x.txt 20_shared/x.txt', None),
+    ('Bash', 'cp 20_shared/a.txt 20_shared/b.txt', None),
+    ('Bash', 'git log 2>&1 | head', None),
+    ('Bash', 'rm 20_shared/*.tmp', None),
+    ('Bash', 'touch 20_shared/new.txt', None),
+])
+def test_root_guard_g06(root, tool_name, cmd, want):
+    assert rg_at(root, tool_name, cmd, root) == want, cmd
+
+
+@pytest.mark.parametrize('tool_name,cmd,want', [
+    ('PowerShell', 'mkdir ..\\40_new', 'deny'),
+    ('Bash', 'touch ../junk.txt', 'deny'),
+    ('Bash', 'mv ../10_rulebook ../99_rules', 'deny'),
+    ('Bash', 'rm ../*', 'deny'),
+    ('PowerShell', 'mkdir ..\\20_shared\\x', None),
+    ('Bash', 'touch ../20_shared/x.txt', None),
+])
+def test_root_guard_dotdot(root, tool_name, cmd, want):
+    assert rg_at(root, tool_name, cmd, root / '30_workspace') == want, cmd
 
 
 # ----- common -----

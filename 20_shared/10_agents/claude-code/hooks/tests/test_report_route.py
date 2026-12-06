@@ -8,7 +8,7 @@ from conftest import load, make_card, run_script
 
 rr = load('report_route')
 
-# Repro of 2026-11-28 (card L####): the task card's Log names only the previous lead (lead<N>);
+# Repro of 2026-11-28: the task card's Log names only the previous lead (lead<N>);
 # the lead card owner is lead<N>; reviewer-L#### sent its report to lead<N>.
 TASK_LOG_DECISIONS = '2026-11-28 00:00 lead26：解除 blocked，改成 worker 寫、lead 實跑。'
 
@@ -194,7 +194,7 @@ def test_sub_lead_card_without_kind_is_not_the_lead_card(root):
     # Card L#### (a3-F04): only kind lead counts; a 'lead-' short name alone does not make a lead card.
     make_card(root, 'L0022_lead-notes.md', kind='', owner='builder-L0022')
     assert common.lead_card(common.paths(root)) is None
-    # card L####: no lead card now blocks instead of passing; the owner of this card is never offered
+    # no lead card now blocks instead of passing; the owner of this card is never offered
     r = rr.decide(send('lead26'), common.paths(root), 'worker')
     assert r and 'builder-L0022' not in r
 

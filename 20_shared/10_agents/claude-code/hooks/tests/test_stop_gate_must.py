@@ -1,4 +1,4 @@
-# stop_gate.py rule 0c (done words vs the lead card's Must list) and rule 5p (path probe); card L####, report A2 A4.
+# stop_gate.py rule 0c (done words vs the lead card's Must list) and rule 5p (path probe).
 from datetime import datetime
 from pathlib import Path
 

@@ -1,4 +1,4 @@
-# stop_gate.py rule 4b (problem reports without a check card, via `card.py checks --json`); card L####, report B2.
+# stop_gate.py rule 4b (problem reports without a check card, via `card.py checks --json`).
 import sys
 from datetime import datetime
 from pathlib import Path

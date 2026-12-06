@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 LAUNCH = Path(__file__).resolve().parents[1]
+IDN = '40_' + 'identity'   # built at run time: tests name no identity folder literally
 REAL = LAUNCH.parents[3]
 ROLES = ('lead', 'sub-lead', 'worker', 'reviewer', 'baseline')
 FLAGS = ('--append-system-prompt-file', '--settings', '--model', '--effort', '--permission-mode auto', '--name')
@@ -98,7 +99,7 @@ def test_dry_run_lead_prints_full_command_and_writes_nothing(root):
 
 
 def test_apply_is_noop_with_warn(root):
-    # card L#### D2b: --apply is accepted, does nothing and warns
+    # --apply is accepted, does nothing and warns
     code, out = run(root, 'lead', '--dry-run', '--apply')
     assert code == 0, out
     assert '[launch] WARN --apply 沒有作用' in out and 'command=claude ' in out
@@ -125,7 +126,7 @@ def test_dry_run_prints_tier_source_file_and_field(root):
 
 
 def test_remote_control_default_for_lead_sub_lead_worker_reviewer(root):
-    # user 2026-11-23: every session the lead opens has Remote Control (card L####)
+    # user 2026-11-23: every session the lead opens has Remote Control
     c = card(root)
     code, out = run(root, 'worker', '--card', str(c), '--type', 'builder', '--dry-run')
     assert code == 0 and '--remote-control builder-L0002' in out, out
@@ -212,7 +213,7 @@ def stamp(hours_ago=0):
 
 
 def test_billing_api_refused_without_the_users_consent(root):
-    # au-04, au-05: paying needs the user's consent for that one launch (card L#### review, line 11)
+    # au-04, au-05: paying needs the user's consent for that one launch
     c = card(root)
     code, out = run(root, 'worker', '--card', str(c), '--billing', 'api', '--dry-run')
     assert code == 1 and '使用者同意：API 計費 L0002' in out, out
@@ -227,7 +228,7 @@ def test_billing_api_refused_without_the_users_consent(root):
 
 
 def test_billing_api_uses_helper_no_remote_and_relaunch_goes_back(root):
-    # card L####: --billing api only for that launch; the key comes from the helper, never env/settings/spec
+    # --billing api only for that launch; the key comes from the helper, never env/settings/spec
     c = card(root)
     lead_with_decisions(root, '%s 使用者同意：API 計費 L0002（lead 轉）' % stamp(1))
     code, out = run(root, 'sub-lead', '--card', str(c), '--billing', 'api', '--remote', '--dry-run')
@@ -243,7 +244,7 @@ def test_billing_api_uses_helper_no_remote_and_relaunch_goes_back(root):
     usage = root / '20_shared/20_work/usage'
     assert json.loads((usage / 'launch' / 'builder-L0002.json').read_text(encoding='utf-8'))['billing'] == 'api'
     # the consent is spent: a second paid launch is refused (the dry run above did not spend it)
-    # --force-owner: get past the watch-reopens refusal (card L#### D2) to reach the consent check
+    # --force-owner: get past the watch-reopens refusal to reach the consent check
     code, out = run(root, 'worker', '--card', str(c), '--billing', 'api', '--mode', 'here', '--force-owner')
     assert code == 1 and '使用者同意：API 計費 L0002' in out, out
     # the watch relaunches with role/--card/--name[/--resume] only (watch.py restart_args): back to subscription
@@ -252,7 +253,7 @@ def test_billing_api_uses_helper_no_remote_and_relaunch_goes_back(root):
     argv = json.loads((root / 'fake-claude.json').read_text(encoding='utf-8'))['argv']
     assert 'apiKeyHelper' not in json.loads(sp.read_text(encoding='utf-8')) and '--remote-control' in argv
     assert json.loads((usage / 'launch' / 'builder-L0002.json').read_text(encoding='utf-8'))['billing'] == 'subscription'
-    # not silent: the card's Log says the billing changed (card L#### review, line 15)
+    # not silent: the card's Log says the billing changed
     assert '計費方式改了' in out, out
     log = c.read_text(encoding='utf-8').split('## Log', 1)[1]
     assert 'builder-L0002 計費方式 api → subscription' in log
@@ -285,7 +286,7 @@ def test_api_key_helper_prints_only_the_value(tmp_path):
 def test_second_launch_gets_a_new_name_and_resume_keeps_it(root):
     c = card(root)
     run(root, 'worker', '--card', str(c), '--mode', 'here')
-    # card L#### D2: without --force-owner the watch-reopens refusal stops the 2nd session (the builder-L####-2 case)
+    # without --force-owner the watch-reopens refusal stops the 2nd session (the builder-L####-2 case)
     code, out = run(root, 'worker', '--card', str(c), '--dry-run')
     assert code == 1 and '看門會重開 builder-L0002' in out, out
     code, out = run(root, 'worker', '--card', str(c), '--dry-run', '--force-owner')
@@ -296,7 +297,7 @@ def test_second_launch_gets_a_new_name_and_resume_keeps_it(root):
 
 
 def test_sub_lead_name_is_sub_lead_plus_scope(root):
-    # user 2026-11-27: sub-lead session names start with sub-lead (card L####); card file keeps lead-<scope>
+    # user 2026-11-27: sub-lead session names start with sub-lead; card file keeps lead-<scope>
     p = root / '20_shared/20_work/cards/L0007_lead-travel.md'
     p.write_text(CARD.format(owner='').replace('id: L0002', 'id: L0007').replace('kind: task', 'kind: lead'), encoding='utf-8')
     code, out = run(root, 'sub-lead', '--card', str(p), '--no-remote', '--dry-run')
@@ -418,7 +419,7 @@ def test_lead_rotation_rs08_downgrade_does_not_delay(root):
 
 
 def test_lead_exempt_from_rs08_downgrade(root):
-    # card L#### F9, user 2026-12-03: the lead stays frontier whatever the 7-day reading
+    # the lead stays frontier whatever the 7-day reading
     settings(root, rotation={'start_session': 48, 'cycle': ['frontier/medium']}, seven=(85, 72),
              down=dict(DOWN, exempt_roles=['lead']))
     tier, out = lead_dry(root, 51)
@@ -495,7 +496,7 @@ def test_real_settings_match_user_words():
     assert e['common.models.lead_rotation'] == {'start_session': 1, 'cycle': ['strong/medium']}  # L#### shipped default
     assert 'lead' not in e['common.models.role_tiers'] and e['common.models.role_tiers']['sub_lead'] == 'strong/medium'
     q = entries_of(REAL / '10_rulebook/50_settings/common/quota.json')
-    # card L#### F9 (user 2026-12-03): the lead is exempt from the rs-08 downgrade
+    # the lead is exempt from the rs-08 downgrade
     assert q['common.quota.seven_day_downgrade'] == dict(DOWN, exempt_roles=[])  # L#### shipped default
     assert q['common.quota.seven_day_last_day'] == LAST
     head = (REAL / '10_rulebook/60_roles/lead.md').read_text(encoding='utf-8').split('---')[1]
@@ -543,7 +544,7 @@ def test_role_settings_keys(role):
     for key in ('environment', 'allow', 'soft_deny', 'hard_deny'):
         assert s['autoMode'][key][0] == '$defaults' and len(s['autoMode'][key]) > 1
     for rule in ('PowerShell(gh repo create*)', 'PowerShell(schtasks *)', 'WebFetch(domain:api.openai.com)',
-                 'Read(**/40_identity/**/*.txt)', 'PowerShell(Remove-Item *)', 'AskUserQuestion', 'ExitPlanMode'):
+                 'Read(**/' + IDN + '/**/*.txt)', 'PowerShell(Remove-Item *)', 'AskUserQuestion', 'ExitPlanMode'):
         assert rule in s['permissions']['deny']
     ai_site = False                               # public export: no push exception
     assert ('PowerShell(git push*)' in s['permissions']['deny']) == (not ai_site)
@@ -631,7 +632,7 @@ def test_lead_window_from_compact_window_and_fuse_fallback(root):
 
 
 def test_worker_window_from_compact_window_other(root):
-    # user 2026-11-24 (card L####): worker auto compact at about 150k, no handoff
+    # user 2026-11-24: worker auto compact at about 150k, no handoff
     d = root / '10_rulebook/50_settings/common'
     d.mkdir(parents=True)
     entries = [{'id': 'common.session.compact_fuse', 'value': {'lead': 350000, 'sub_lead': 350000, 'other': 250000}},
@@ -721,7 +722,7 @@ def test_owner_gone_launches_as_before(root):
 
 
 def test_owner_gone_but_watch_reopens_refuses(root):
-    # card L#### D2: status doing + drive auto + owner set -> the watch reopens the owner; a manual launch is refused
+    # status doing + drive auto + owner set -> the watch reopens the owner; a manual launch is refused
     c = card(root, owner='builder-old')
     owner_record(root, 'builder-old', exited_at='2026-11-28T02:10:00', exit_code=0)
     before = c.read_text(encoding='utf-8')

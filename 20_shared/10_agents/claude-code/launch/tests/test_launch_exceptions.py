@@ -1,4 +1,4 @@
-# launch.py council C4 (card L####, K7): sub-lead card Scope must name a folder, sub-lead tier above role_tiers needs
+# launch.py council C4: sub-lead card Scope must name a folder, sub-lead tier above role_tiers needs
 # the user's line in Decisions, project exceptions merge by card Scope (hold = not in force). Temp roots only;
 # reuses the fixtures of test_launch.py; nothing real starts.
 import hashlib

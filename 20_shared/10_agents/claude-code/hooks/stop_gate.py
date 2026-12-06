@@ -20,10 +20,10 @@ DEFAULT_BLOCK_CAP = 5    # consecutive blocks without a tool call; Claude Code's
 # lets the next Stop go, with 1 line in blocked.log and the card's Open for the lead to take over
 REPEAT_CAP_KEY = 'claude-code.hooks.stop_repeat_cap'
 DEFAULT_REPEAT_CAP = 5
-# rule 0c (card L####, report A2): done words in a lead / sub-lead reply while the Must list is not all done
+# rule 0c: done words in a lead / sub-lead reply while the Must list is not all done
 DONE_WORDS_KEY = 'common.must.done_words'
 DONE_WORDS = ('都做完', '全部完成', '都完成', '全做完', '做完了', '搞定', '完成了',
-              'all done', 'all complete', 'everything is done', 'fully done')   # en (card L####)
+              'all done', 'all complete', 'everything is done', 'fully done')   # en
 NEGATIONS = ('沒', '未', '不', '非', '尚')
 EN_NEGATION_RE = re.compile(r"\b(?:not|never|no)\b|n't")   # en; searched in EN_NEG_SPAN chars ("not all done")
 EN_NEG_SPAN = 12
@@ -31,17 +31,17 @@ NEG_SPAN = 3             # chars before a done word searched for a negation (「
 MUST_ROLES = ('lead', 'sub-lead')
 MUST_TIMEOUT_S = 20
 CARD_TOOL_FALLBACK = Path(__file__).resolve().parents[3] / '30_tools' / 'cli' / 'card' / 'card.py'
-# rule 0s (card L####, maintainer 2026-11-30): never blocks (a block costs 1 more turn to rewrite). A non-empty
+# rule 0s: never blocks (a block costs 1 more turn to rewrite). A non-empty
 # reply ending the turn from SILENT_ROLES writes 1 line to SILENT_LOG for the usage review.
 SILENT_ROLES = ('lead', 'sub-lead', 'worker', 'reviewer')
 SILENT_LOG = ('logs', 'silent-text')   # under usage\, file <yyyyMMdd>.log, tab separated (co-13)
-# card L#### (maintainer 2026-12-03): the worker / reviewer final reply is judged against 2 settings; logged, not blocked
+# the worker / reviewer final reply is judged against 2 settings; logged, not blocked
 FINAL_ROLES = ('worker', 'reviewer')
 FINAL_LINES_KEY = 'common.reply.worker_final_max_lines'
 FINAL_REGEX_KEY = 'common.reply.worker_final_regex'
 # rule 5p (report A4): only a path probe, never a command; paths come from `card.py must --json` "probes"
-# rule 4b (card L####, report B2): problem reports without a check card; the judgment is `card.py checks --json`
-# rules 8w, 9b, 9t (card L####, audit L#### F1 F2 F6): a Next item naming a card on Running that is still doing /
+# rule 4b: problem reports without a check card; the judgment is `card.py checks --json`
+# rules 8w, 9b, 9t: a Next item naming a card on Running that is still doing /
 # todo is a wait, not blocked (8w asks for Waiting instead of status blocked); a blocked lead / sub-lead card is judged
 # again once a Running card reported or Waiting ran out (9b); a worker may not stop while its own card is todo (9t)
 CARD_ID_RE = re.compile(r'(?<![A-Za-z0-9])([A-Z]\d{4})(?!\d)')
@@ -324,7 +324,7 @@ def decide(pp, payload, session, role, ref=None):
                                '通知派工的 lead 或 sub-lead，然後停。' % wrote_at), upd
         return True, '0', ('寫過卡（%s）之後沒有用 SendMessage 回報。先照回報格式寫進卡的 Result，'
                            '再用 SendMessage 通知派工的 lead 或 sub-lead，然後停。' % wrote_at), upd
-    # 0s log a turn-ending reply, never block (card L####); before rule 1 so a reviewer's reply counts too
+    # 0s log a turn-ending reply, never block; before rule 1 so a reviewer's reply counts too
     silent_note(pp, payload, session, role, card, ref)
     # 1 owner is not this session
     if not card or common.safe_name(common.card_field(card, 'owner')) != session:

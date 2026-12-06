@@ -223,7 +223,7 @@ def test_rule6_handoff_threshold_blocks_once(root):
 
 
 def test_rule6_lead_threshold_names_launcher(root):
-    # below the lead threshold no handoff block; value kept under every planned lead threshold (card L####)
+    # below the lead threshold no handoff block; value kept under every planned lead threshold
     make_card(root)
     pp = pp_of(root)
     common.write_json(common.status_file(pp, S), {'context_tokens': 150000})

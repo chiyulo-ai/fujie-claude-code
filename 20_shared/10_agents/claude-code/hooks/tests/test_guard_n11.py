@@ -3,6 +3,7 @@ import os
 
 import common
 from conftest import load, make_card
+from conftest import C_DRIVE, D_DRIVE, IDN  # noqa: E402,F401
 
 pg = load('pay_guard')
 rg = load('root_guard')
@@ -34,7 +35,7 @@ def test_repeat_note_follows_block_retry_limit(root, monkeypatch):
 def test_root_guard_drive_conversion_only_on_windows():
     got = rg.resolve('/c/x', os.getcwd())
     if os.name == 'nt':
-        assert got == os.path.normcase(os.path.abspath('c:/x'))
+        assert got == os.path.normcase(os.path.abspath(f'{C_DRIVE.lower()}/x'))
     else:
         assert got == os.path.normcase(os.path.abspath('/c/x'))
 

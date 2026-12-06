@@ -145,7 +145,7 @@ def test_waiting_with_deadline_is_not_idle(root):
     assert go(root, f, apply=True)[0] == 0 and len(f.launched) == 1
 
 
-# ----- waiting overdue (user 2026-11-27 item 6, card L####) -----
+# ----- waiting overdue -----
 
 def overdue_setting(root, minutes=10):
     d = root / '10_rulebook/50_settings/common'
@@ -291,7 +291,7 @@ def test_launch_failure_is_exit_2(root):
     assert code == 2 and 'FAIL' in lines[0]
 
 
-# ----- daily close (user 2026-11-24, card L####) -----
+# ----- daily close -----
 
 EVENING = datetime(2026, 11, 22, 20, 5, 0)
 

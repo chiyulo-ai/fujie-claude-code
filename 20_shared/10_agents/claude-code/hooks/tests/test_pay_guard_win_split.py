@@ -9,6 +9,7 @@ import pytest
 
 import common
 from conftest import HOOKS, load
+from conftest import C_DRIVE, D_DRIVE, IDN  # noqa: E402,F401
 
 m = load('pay_guard')
 REAL = Path(HOOKS).resolve().parents[3] / '10_rulebook' / 'denylist.json'
@@ -29,7 +30,7 @@ def hit(root, data, cmd):
 CASES = [
     ('git push', 'push'),
     ('curl https://api.openai.com/v1/chat/completions -d "{}"', 'paid-guard'),
-    ('cat 20_shared/40_identity/a.key', 'identity-read'),
+    (f'cat 20_shared/{IDN}/a.key', 'identity-read'),
     ('rm -rf build', 'no-direct-delete'),
 ]
 

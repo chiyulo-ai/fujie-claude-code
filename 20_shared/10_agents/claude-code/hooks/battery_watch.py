@@ -1,4 +1,4 @@
-# 用途：電量監看 hook（UserPromptSubmit、PostToolUse）。危險才提示，平時不輸出
+# 用途：電量監看 hook（UserPromptSubmit）。危險才提示，平時不輸出
 # 用法：由角色設定檔的 hooks.UserPromptSubmit 呼叫；stdin 收 JSON；危險時 stdout 印 additionalContext
 # 判定：用電池 ≤ machines.laptop.battery_floor（20%）危險；插電仍淨耗連續 ≥5 分＝耗大於充；插電低於門檻且淨充 <5W＝充太慢
 # 資訊行「用電池 <40%」只在 machines.laptop.battery_info_line 為 true 時印；數值讀 machines.laptop.battery_alert

@@ -14,9 +14,9 @@ import common  # noqa: E402
 
 DEFAULT_REASON = '已擋下。記進卡的 Open，改做下一項。'
 GRANT_WORDS = ('規章', '設定', 'hook', 'L4', 'rulebook', 'setting')
-GRANT_LABELS = ('授權', 'user grant')   # zh/en (card L####)
+GRANT_LABELS = ('授權', 'user grant')   # zh/en
 GRANT_HOURS = 24
-# card L#### (council C4): these path guards let lead through only on a Decisions line naming the file, never on
+# these path guards let lead through only on a Decisions line naming the file, never on
 # the batch grant. Line: 'YYYY-MM-DD HH:mm 使用者同意：改 <repo path>', valid GRANT_HOURS unless it gives 至 <end>.
 NAMED_GRANT_IDS = ('project-exceptions-edit',)
 NAMED_GRANT_LABELS = ('使用者同意', '使用者授權', 'user approved', 'user grant')
@@ -232,7 +232,7 @@ def command_excepted(g, val, role_name):
     return False
 
 
-# ---- Shell command tokens (card L####) ----
+# ---- Shell command tokens ----
 # Regex guards on Bash/PowerShell commands run on a view of the command where words in text positions
 # (free text of card.py/handoff.py, git -m, grep/Select-String patterns, PowerShell -match/-like right sides)
 # become "". Commands that can run a string as code, or that lex() cannot split, keep the raw text.
@@ -698,7 +698,7 @@ class ShellView:
         return self.views[gid]
 
 
-# ---- Project exceptions (card L####, council C4) ----
+# ---- Project exceptions ----
 EXCEPTION_LIFTS = ('push',)   # guards an in-force exception may lift; every other guard still applies
 CD_RE = re.compile(r'^\s*(?:cd|set-location|sl|pushd)\s+("[^"\n]*"|\'[^\'\n]*\'|[^\s;&|"\']+)\s*&&\s*(.+)$', re.I | re.S)
 _DENYLIST = []
@@ -805,7 +805,7 @@ class Exceptions:
         return '指令要整句等於例外檔的 commands 或 permissions_allow，工作夾要是 cwd 列的夾；cd <夾> && 後只接 1 段。'
 
 
-# ---- protected-shell-write, word level (card L####) ----
+# ---- protected-shell-write, word level ----
 # Still a partial block: a script run by an interpreter, or a tool that writes on its own, is not seen.
 WRITE_CMDS = {'set-content', 'add-content', 'ac', 'out-file', 'new-item', 'ni', 'mkdir', 'md', 'remove-item', 'ri',
               'rm', 'rmdir', 'rd', 'del', 'erase', 'rename-item', 'rni', 'ren', 'clear-content', 'clc', 'tee-object',
@@ -910,8 +910,102 @@ def shell_write_hit(pp, data, payload, shell):
     return tainted and writes
 
 
+# ---- Obscured red-line commands (fail-closed; misblocks accepted) ----
+# The denylist regexes read the literal command. Here the command is rewritten once with simple variable
+# assignments, '+' string joins, Get-Command wildcards and path wildcards on sensitive names resolved, and the
+# red-line guards run again on that text. A dynamic call whose target stays unknown is denied as OBSCURED.
+REDLINE_IDS = FAIL_CLOSED_IDS + ('no-direct-delete', 'schedule-deny')
+OBSCURED = {'id': 'obscured-command', 'name': '指令目標藏在變數、萬用字元或動態呼叫後面，看不出是否碰紅線'}
+OBSCURED_HINT = {'hint': '改寫成字面指令：指令名、git 子指令不用變數組；不用 & $變數、& (...)、Invoke-Expression、eval。'}
+SENSITIVE_NAMES = ('40_identity', '.credentials.json', '.claude.json', 'api-credit')
+SENSITIVE_CMDS = ('Remove-Item', 'Register-ScheduledTask', 'Set-ScheduledTask', 'New-Service', 'Invoke-Expression',
+                  'Invoke-RestMethod', 'Invoke-WebRequest', 'Start-Process')
+ASSIGN_RE = re.compile(r'(?:^|(?<=[;&|\n]))[ \t]*\$?([A-Za-z_]\w*)[ \t]*=(?!=)[ \t]*([^;&|\n]*)')
+VALUE_RE = re.compile(r'\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'+]+)(?:\s*\+\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'+]+))*\s*\Z')
+PIECE_RE = re.compile(r'"([^"]*)"|\'([^\']*)\'|([^\s"\'+]+)')
+QUOTED_OR_VAR = re.compile(r'"([^"]*)"|\$\{(\w+)\}|\$(\w+)')
+VAR_RE = re.compile(r'\$\{(\w+)\}|\$(\w+)')
+GCM_RE = re.compile(r'(?i)\(\s*(?:Get-Command|gcm)\s+["\']?([^\s)"\']+)["\']?[^)]*\)')
+GLOB_TOKEN = re.compile(r'[^\s"\'`;&|<>()]*[*?][^\s"\'`;&|<>()]*')
+DYNAMIC_PS = re.compile(r'(?im)(?:^|[;|{(]|&&)\s*[&.]\s*[$(]|(?:^|[;|{(&\s])(?:Invoke-Expression|iex)(?=\s|$|\()')
+DYNAMIC_BASH = re.compile(r'(?m)(?:^|[;|&(]|\$\(|`)\s*(?:eval\s|["\']?\$\{?\w)')
+DYNAMIC_GIT = re.compile(r'(?i)\bgit(?:\s+-[cC]\s+\S+)*\s+["\']?\$\{?\w')
+
+
+def _expand(text, names):
+    return VAR_RE.sub(lambda mt: names.get((mt.group(1) or mt.group(2)).lower(), mt.group(0)), text)
+
+
+def _value(expr, names):
+    """Value of 'a' + "b" + c (quotes dropped, $vars in double quotes or bare expanded); None for other shapes."""
+    if not VALUE_RE.match(expr):
+        return None
+    return ''.join(sq if sq else _expand(dq or bare, names) for dq, sq, bare in PIECE_RE.findall(expr))
+
+
+def _glob_name(pattern, names):
+    """The first of names the wildcard pattern matches whole; patterns with under 2 literal characters match none."""
+    if len(re.sub(r'[*?]', '', pattern)) < 2:
+        return None
+    rx = re.compile('(?i)' + re.escape(pattern).replace(r'\*', '.*').replace(r'\?', '.') + r'\Z')
+    return next((n for n in names if rx.match(n)), None)
+
+
+def resolve(cmd):
+    """The command with assignments applied and wildcards on sensitive names resolved; None when nothing changed."""
+    names = {}
+    for mt in ASSIGN_RE.finditer(cmd):
+        val = _value(mt.group(2), names)
+        if val is not None:
+            names[mt.group(1).lower()] = val
+    text = cmd
+    if names:
+        text = ASSIGN_RE.sub(lambda mt: '' if mt.group(1).lower() in names else mt.group(0), text)
+
+        def sub(mt):
+            if mt.group(1) is not None:
+                inner = _expand(mt.group(1), names)
+                if inner == mt.group(1):
+                    return mt.group(0)
+                return inner if inner and not re.search(r'\s', inner) else '"%s"' % inner
+            return names.get((mt.group(2) or mt.group(3)).lower(), mt.group(0))
+
+        text = QUOTED_OR_VAR.sub(sub, text)
+    text = GCM_RE.sub(lambda mt: _glob_name(mt.group(1), SENSITIVE_CMDS) or mt.group(0), text)
+
+    def glob(mt):
+        parts = re.split(r'([\\/])', mt.group(0))
+        return ''.join((_glob_name(x, SENSITIVE_NAMES) or x) if re.search(r'[*?]', x) else x for x in parts)
+
+    text = GLOB_TOKEN.sub(glob, text)
+    return None if text == cmd else text
+
+
+def obscured_check(pp, data, payload, role_name):
+    """Red-line hit hidden behind variables, joins or wildcards, or OBSCURED for a dynamic call; None otherwise."""
+    tool = payload.get('tool_name') or ''
+    cmd = (payload.get('tool_input') or {}).get('command')
+    if tool not in SHELL_TOOLS or not isinstance(cmd, str) or not cmd:
+        return None
+    text = resolve(cmd)
+    if text is not None:
+        alt = dict(payload, tool_input=dict(payload.get('tool_input') or {}, command=text))
+        hit = literal_check(pp, data, alt, role_name)
+        if hit and hit[0].get('id') in REDLINE_IDS:
+            return hit
+    dyn = DYNAMIC_PS if tool == 'PowerShell' else DYNAMIC_BASH
+    if dyn.search(text or cmd) or DYNAMIC_GIT.search(text or cmd):
+        return dict(OBSCURED), dict(OBSCURED_HINT)
+    return None
+
+
 def check(pp, data, payload, role_name):
     """Returns (item, guard) of the first hit, or None."""
+    return literal_check(pp, data, payload, role_name) or obscured_check(pp, data, payload, role_name)
+
+
+def literal_check(pp, data, payload, role_name):
+    """check() on the command as written."""
     tool = payload.get('tool_name') or ''
     ti = payload.get('tool_input') or {}
     shell = None
@@ -1049,7 +1143,7 @@ def main(p):
     role_name, session = common.role(), common.session_name(p)
     data = common.read_json(pp.denylist, {}) or {}
     if not (isinstance(data, dict) and data.get('items')):
-        # card L#### b3-security 1: a missing, empty or broken denylist still denies red lines via FALLBACK_RES
+        # a missing, empty or broken denylist still denies red lines via FALLBACK_RES
         gid = fail_closed_hit(p, role_name)
         if gid:
             deny('已擋下（denylist.json 讀不到，紅線類 %s 改為擋下）。記進卡的 Open，改做下一項。' % gid)
@@ -1085,7 +1179,7 @@ def main(p):
     except Exception:
         new_input = route = None
     if new_input:
-        # card L####: send to the current lead instead of denying; Claude Code runs the tool with updatedInput
+        # send to the current lead instead of denying; Claude Code runs the tool with updatedInput
         common.emit({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'allow',
                                             'permissionDecisionReason': '回報改送現任 lead ' + str(new_input.get('to')),
                                             'updatedInput': new_input}})

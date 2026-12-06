@@ -14,7 +14,7 @@ STATE_KEYS = ('now', 'next', 'waiting', 'open', 'running', 'notes')
 EMPTY_WORDS = {'', '無', '-', '--', 'none', 'n/a', 'na', '（無）', '(無)', '沒有', 'tbd'}
 BLOCKED_WORDS = ('遭擋', '已擋', '擋下', '待使用者', '等使用者', '使用者決定', '使用者定', '待你定',
                  '待決定', '要你決定', 'blocked', '見 open', '見open',
-                 'waiting on user', 'user to decide', 'to decide')   # en (card L####)
+                 'waiting on user', 'user to decide', 'to decide')   # en
 ROLE_DEFAULT_HANDOFF = {'lead': 170000, 'sub-lead': 170000}
 DEFAULT_HANDOFF = 200000
 ROLES = ('lead', 'sub-lead', 'worker', 'reviewer', 'baseline')
@@ -449,7 +449,7 @@ def lead_card(pp):
     files = [p for p in sorted(pp.cards.glob('*.md')) if not p.name.startswith('_') and p.name.lower() != 'readme.md']
     exact = [p for p in files if card_short(p) == 'lead']
     loose = [p for p in files if p not in exact and card_short(p).startswith('lead')
-             and card_field(read_card(p), 'kind') == 'lead']  # card L####: a missing kind is not a lead card
+             and card_field(read_card(p), 'kind') == 'lead']  # a missing kind is not a lead card
     for group in (exact, loose):
         live = [p for p in group if card_field(read_card(p), 'status') != 'done']
         doing = [p for p in live if card_field(read_card(p), 'status') == 'doing']
@@ -508,7 +508,7 @@ def append_log(text, line):
 
 # ---------- quota ----------
 
-# Parsing lives in the shared component 30_tools/components/quota-reader (card L####); these forward to it.
+# Parsing lives in the shared component 30_tools/components/quota-reader; these forward to it.
 # Imported lazily so a missing component only affects quota readers, not every hook that imports common.
 QUOTA_READER_DIR = Path(__file__).resolve().parents[3] / '30_tools' / 'components' / 'quota-reader'
 

@@ -1,4 +1,4 @@
-# launch.py card L#### D5: a reviewer that came up logs 送審 on the task card through card.py send-review; failure only warns.
+# launch.py: a reviewer that came up logs 送審 on the task card through card.py send-review; failure only warns.
 import importlib.util
 import shutil
 import sys

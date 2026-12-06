@@ -7,6 +7,7 @@ import pytest
 
 import common
 from conftest import HOOKS, load
+from conftest import C_DRIVE, D_DRIVE, IDN  # noqa: E402,F401
 
 m = load('pay_guard')
 REAL = Path(HOOKS).resolve().parents[3] / '10_rulebook' / 'denylist.json'
@@ -40,9 +41,9 @@ def test_unc_blocked(root, data, tool, ti):
 
 
 @pytest.mark.parametrize('tool,ti', [
-    ('Read', {'file_path': 'C:\\fake\\a.txt'}),
+    ('Read', {'file_path': f'{C_DRIVE}\\fake\\a.txt'}),
     ('Read', {'file_path': '\\\\?\\C:\\fake\\a.txt'}),
-    ('PowerShell', {'command': "python -c \"print('C:\\\\fake\\\\a')\""}),
+    ('PowerShell', {'command': f"python -c \"print('{C_DRIVE}\\\\fake\\\\a')\""}),
     ('PowerShell', {'command': "'a\\b' -replace '\\\\', '/'"}),
     ('PowerShell', {'command': "Select-String -Pattern '\\\\n' a.txt"}),
     ('Bash', {'command': 'curl https://example.com/x'}),
@@ -53,7 +54,7 @@ def test_not_unc(root, data, tool, ti):
 
 
 @pytest.mark.parametrize('tool,ti', [
-    ('Write', {'file_path': 'C:\\fake\\repo\\.mcp.json', 'content': '{}'}),
+    ('Write', {'file_path': f'{C_DRIVE}\\fake\\repo\\.mcp.json', 'content': '{}'}),
     ('Edit', {'file_path': '/fake/repo/.mcp.json', 'old_string': 'a', 'new_string': 'b'}),
     ('Write', {'file_path': '.mcp.json', 'content': '{}'}),
 ])
@@ -62,4 +63,4 @@ def test_mcp_json_write_blocked(root, data, tool, ti):
 
 
 def test_mcp_json_read_allowed(root, data):
-    assert hit(root, data, 'Read', file_path='C:\\fake\\repo\\.mcp.json') is None
+    assert hit(root, data, 'Read', file_path=f'{C_DRIVE}\\fake\\repo\\.mcp.json') is None

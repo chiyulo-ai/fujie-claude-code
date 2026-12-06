@@ -7,6 +7,7 @@ import pytest
 
 import common
 from conftest import HOOKS, call_main, load, make_card, run_script
+from conftest import C_DRIVE, D_DRIVE, IDN  # noqa: E402,F401
 
 m = load('pay_guard')
 REAL = Path(HOOKS).resolve().parents[3] / '10_rulebook' / 'denylist.json'
@@ -50,10 +51,10 @@ def hit(root, data, role, tool, **ti):
     ('PowerShell', 'git --work-tree x reset --hard', 'no-direct-delete'),
     ('PowerShell', 'git.exe clean -fd', 'no-direct-delete'),
     ('PowerShell', 'git -C "my repo" clean -fd', 'no-direct-delete'),
-    ('Bash', 'git --work-tree \'C:/a b\' reset --hard', 'no-direct-delete'),
-    ('PowerShell', 'git --git-dir="C:/x y/.git" -c core.a=1 --no-pager clean -xdf', 'no-direct-delete'),
+    ('Bash', f'git --work-tree \'{C_DRIVE}/a b\' reset --hard', 'no-direct-delete'),
+    ('PowerShell', f'git --git-dir="{C_DRIVE}/x y/.git" -c core.a=1 --no-pager clean -xdf', 'no-direct-delete'),
     ('Bash', 'git -C \'a b\' -c \'user.name=A B\' rm -r x', 'no-direct-delete'),
-    ('PowerShell', '& "C:\\Program Files\\Git\\cmd\\git.exe" -C "D:\\w s" reset --hard', 'no-direct-delete'),
+    ('PowerShell', f'& "{C_DRIVE}\\Program Files\\Git\\cmd\\git.exe" -C "{D_DRIVE}\\w s" reset --hard', 'no-direct-delete'),
     ('PowerShell', 'GIT -C Repo CLEAN -FD', 'no-direct-delete'),
     ('PowerShell', 'git status; git -C "a b" clean -fd', 'no-direct-delete'),
     ('Bash', 'git fetch && git --work-tree "x y" reset --hard origin/main', 'no-direct-delete'),
@@ -82,13 +83,13 @@ def hit(root, data, role, tool, **ti):
     ('PowerShell', 'python card.py do L1 --log $(git clean -fd)', 'no-direct-delete'),
     ('Bash', 'python card.py "a\\" ; git clean -fd ; "', 'no-direct-delete'),
     ('PowerShell', 'python mycard.py --log "git clean -fd"', 'no-direct-delete'),
-    ('PowerShell', 'cd x; python card.py do L1 --log "git clean 說明"', None),   # card L####: text flag value
+    ('PowerShell', 'cd x; python card.py do L1 --log "git clean 說明"', None),   # text flag value
     ('PowerShell', 'python card.py "x”; git clean -fd; “"', 'no-direct-delete'),
     ('PowerShell', 'python card.py \'x’; git clean -fd; ‘\'', 'no-direct-delete'),
     ('PowerShell', 'python card.py --% do L1 --log "git clean 說明"', 'no-direct-delete'),
     ('PowerShell', 'python card.py @a --log "git clean 說明"', 'no-direct-delete'),
     ('PowerShell', 'python card.py do L1 --log "git rm -r 前先確認，見「說明」。" --apply', None),
-    ('PowerShell', 'Get-Content 20_shared\\40_identity\\x.txt', 'identity-read'),
+    ('PowerShell', f'Get-Content 20_shared\\{IDN}\\x.txt', 'identity-read'),
     ('PowerShell', 'git commit -m x --no-verify', 'no-skip-hooks'),
     ('PowerShell', 'git commit -m "normal"', None),
     ('PowerShell', 'python -m pytest tests -q', None),
@@ -159,7 +160,7 @@ def test_worker_cannot_open_sessions_lead_can(root, data):
 @pytest.mark.parametrize('tool,cmd', [
     ('PowerShell', 'cd C:\\repo && python -I 20_shared\\30_tools\\cli\\session-stop\\session_stop.py --apply'),
     ('PowerShell', 'claude'),
-    ('PowerShell', '& "C:\\Users\\u\\.local\\bin\\claude.exe" -c'),
+    ('PowerShell', f'& "{C_DRIVE}\\Users\\u\\.local\\bin\\claude.exe" -c'),
     ('PowerShell', 'pwsh -NoProfile -ExecutionPolicy Bypass -File .\\20_shared\\10_agents\\claude-code\\launch\\launch.ps1 -Role worker'),
     ('PowerShell', 'cmd /c 20_shared\\10_agents\\claude-code\\launch\\lead.bat'),
     ('PowerShell', 'Start-Process -FilePath claude -ArgumentList x'),
@@ -205,7 +206,7 @@ def test_subagent_types(root, data):
 
 
 def test_write_outside_root(root, data, tmp_path):
-    assert hit(root, data, 'lead', 'Write', file_path='C:\\AI\\x.md' if common.os.name == 'nt' else '/opt/other/x.md') == 'outside-root-write'
+    assert hit(root, data, 'lead', 'Write', file_path=f'{C_DRIVE}\\AI\\x.md' if common.os.name == 'nt' else '/opt/other/x.md') == 'outside-root-write'
     assert hit(root, data, 'lead', 'Write', file_path=str(root / '30_workspace' / 'a.md')) is None
     import tempfile
     assert hit(root, data, 'lead', 'Write', file_path=str(Path(tempfile.gettempdir()) / 'ai-test' / 'a.txt')) is None
@@ -229,7 +230,7 @@ def test_outside_root_except_lets_only_that_folder_through(root, data, tmp_path)
     assert hit(root, data, 'lead', 'Write', file_path=str(tmp_path / 'home' / 'Desktop' / 'x.bat')) == 'outside-root-write'
     assert hit(root, data, 'lead', 'Write', file_path=str(tmp_path / 'home' / 'Desktop' / '入口2' / 'x.bat')) == 'outside-root-write'
     assert hit(root, data, 'lead', 'Write', file_path=str(entry / '..' / 'x.bat')) == 'outside-root-write'
-    old = 'C:\\AI\\x.md' if common.os.name == 'nt' else '/opt/other/x.md'
+    old = f'{C_DRIVE}\\AI\\x.md' if common.os.name == 'nt' else '/opt/other/x.md'
     assert hit(root, data, 'worker', 'Write', file_path=old) == 'outside-root-write'
 
 
@@ -390,7 +391,7 @@ def test_exception_allows_and_logs_hook_error(root, monkeypatch):
 
 
 def test_missing_denylist_fails_closed_on_red_lines(root):
-    # card L#### b3-security 1: push is denied by the built-in fallback; a plain call still passes
+    # push is denied by the built-in fallback; a plain call still passes
     env = {'AI_ROOT': str(root), 'AI_SESSION': 's', 'AI_ROLE': 'lead'}
     p = {'hook_event_name': 'PreToolUse', 'tool_name': 'PowerShell', 'tool_input': {'command': 'git push'}, 'cwd': str(root)}
     code, out = run_script('pay_guard', p, env)

@@ -1,4 +1,4 @@
-# launch.py same_name_guard (card L####): a second launch under a name whose process still runs is refused.
+# launch.py same_name_guard: a second launch under a name whose process still runs is refused.
 # Reuses the fixtures of test_launch.py (fake claude, temp root); nothing real is started.
 from test_launch import card, owner_record, root, run  # noqa: F401  (root is a pytest fixture)
 

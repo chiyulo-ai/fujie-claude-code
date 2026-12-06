@@ -4,6 +4,7 @@ import json
 import pytest
 
 from conftest import call_main, load
+from conftest import C_DRIVE, D_DRIVE, IDN  # noqa: E402,F401
 
 m = load('mojibake_check')
 B64 = ('QWxhZGRpbjpvcGVuIHNlc2FtZQ0K' * 10)[:260]
@@ -16,7 +17,7 @@ m.log = lambda sid, n, active: LOGS.append((sid, n, active))
     ('結果：' + B64, 260),
     ('雜湊 ' + 'ab12' * 16 + ' 全同', 0),
     ('這是很長的中文段落，沒有空白。' * 60, 0),
-    ('C:\\repo\\40_system\\10_ai\\claude-code\\hooks\\root_guard.py', 0),
+    (f'{C_DRIVE}\\repo\\40_system\\10_ai\\claude-code\\hooks\\root_guard.py', 0),
     ('a' * 300, 0),
     ('a' * 400, 400),
     ('x.' * 250, 500),

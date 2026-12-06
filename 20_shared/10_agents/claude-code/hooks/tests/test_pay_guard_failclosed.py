@@ -7,6 +7,7 @@ import pytest
 
 import common
 from conftest import HOOKS, load, run_script
+from conftest import C_DRIVE, D_DRIVE, IDN  # noqa: E402,F401
 
 m = load('pay_guard')
 REAL = Path(HOOKS).resolve().parents[3] / '10_rulebook' / 'denylist.json'
@@ -56,8 +57,8 @@ def test_fail_closed_ids_exist_in_denylist():
     ('Bash', {'command': 'gh pr create --fill'}, 'push'),
     ('Bash', {'command': 'curl https://api.openai.com/v1/chat'}, 'paid-guard'),
     ('PowerShell', {'command': 'Get-Content 20_shared\\20_work\\usage\\api-credit\\x.txt'}, 'paid-guard'),
-    ('PowerShell', {'command': 'Get-Content 20_shared\\40_identity\\k.txt'}, 'identity-read'),
-    ('Read', {'file_path': 'C:\\r\\20_shared\\40_identity\\k.txt'}, 'identity-read'),
+    ('PowerShell', {'command': f'Get-Content 20_shared\\{IDN}\\k.txt'}, 'identity-read'),
+    ('Read', {'file_path': f'{C_DRIVE}\\r\\20_shared\\{IDN}\\k.txt'}, 'identity-read'),
 ])
 def test_red_line_blocks_on_error(root, tool, ti, want, break_red):
     env = broken_root(root, break_red)
@@ -72,7 +73,7 @@ def test_red_line_blocks_on_error(root, tool, ti, want, break_red):
     ('PowerShell', {'command': 'git status'}),
     ('PowerShell', {'command': 'Remove-Item x.txt'}),            # not a fail-closed class: layer 1 handles it
     ('Bash', {'command': 'git stash push -m wip'}),
-    ('Read', {'file_path': 'C:\\r\\README.md'}),
+    ('Read', {'file_path': f'{C_DRIVE}\\r\\README.md'}),
 ])
 def test_other_calls_still_pass_on_error(root, tool, ti, break_red):
     env = broken_root(root, break_red)

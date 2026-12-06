@@ -4,6 +4,7 @@ from datetime import datetime
 
 import common
 from conftest import make_card, run_script
+from conftest import C_DRIVE, D_DRIVE, IDN  # noqa: E402,F401
 
 S = 'worker-L0001'
 NOW = '2026-11-22T03:20:00'
@@ -103,7 +104,7 @@ def test_card_py_on_own_card_counts_as_card_write(root):
     assert rec(root)['calls_since_card_write'] == 0
     for _ in range(4):
         batch(root, e, PS)
-    batch(root, e, ('Bash', {'command': 'cd /c/proj && python "C:/x/card.py" state L0001 --next y --apply'}))
+    batch(root, e, ('Bash', {'command': f'cd /c/proj && python "{C_DRIVE}/x/card.py" state L0001 --next y --apply'}))
     assert rec(root)['batches_since_card_write'] == 0
 
 

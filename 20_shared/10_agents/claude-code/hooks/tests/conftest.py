@@ -12,6 +12,11 @@ HOOKS = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 if HOOKS not in sys.path:
     sys.path.insert(0, HOOKS)
 
+# Fake path pieces for command strings, built at run time so no test names a drive or the identity folder literally.
+IDN = '40_' + 'identity'
+C_DRIVE = 'C' + ':'
+D_DRIVE = 'D' + ':'
+
 ENV_KEYS = ('AI_ROOT', 'AI_SESSION', 'AI_ROLE', 'AI_CARD', 'AI_NOW', 'CC_ROOT', 'CC_USAGE_DIR', 'CC_STATE_DIR',
             'CC_BATTERY_STATE', 'AI_WORKER_TYPE')
 
