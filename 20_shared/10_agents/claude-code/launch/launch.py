@@ -264,9 +264,17 @@ def pick_tier(pp, role, card, rfile, warn, session=None):
                 line = sub_lead_tier_line(card, tier, effort)
                 name = tier if tier == 'frontier' else '%s/%s' % (tier, effort)
                 if not line:
+                    # print the ways that work; launch.py has no tier argument on purpose (ro-04)
+                    cid = common.card_field(card, 'id') if card else ''
+                    how = ('python 20_shared/30_tools/cli/card/card.py do %s --decision "使用者指明：sub-lead 用 %s" --apply'
+                           '（工具自動加時刻）' % (cid, name)) if cid else '先用 --card 帶 sub-lead 卡'
+                    sf = setting_file(pp, TIER_SETTING)
                     raise ValueError('sub-lead 不能用 %s 級：高於 %s（%s；ro-04，維護者 2026-11-30）：%s；使用者指明要開時，'
-                                     '在 sub-lead 卡的 Decisions 記 1 行「YYYY-MM-DD HH:mm 使用者指明：sub-lead 用 %s」'
-                                     % (name, base, base_src, src, name))
+                                     '在 sub-lead 卡的 Decisions 記 1 行「YYYY-MM-DD HH:mm 使用者指明：sub-lead 用 %s」，'
+                                     '再照原指令重開：%s；只寫 %s 不帶 /effort 涵蓋所有 effort；要調高全部 sub-lead 改設定 %s 的 %s.sub_lead；'
+                                     'launch.py 沒有等級參數'
+                                     % (name, base, base_src, src, name, how, tier, rel(pp, sf) if sf else '設定',
+                                        TIER_SETTING))
                 src += '；卡的 Decisions：%s' % line
         if not relaunch:
             to, note = seven_day_downgrade(pp, tier, role)

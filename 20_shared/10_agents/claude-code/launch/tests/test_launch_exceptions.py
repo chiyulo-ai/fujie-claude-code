@@ -104,6 +104,17 @@ def test_sub_lead_tier_above_base_refused_without_line(root, tier, name):
     assert '使用者指明：sub-lead 用 %s」' % name in out and 'DEFAULT_TIER[sub-lead]' in out, out
 
 
+def test_sub_lead_tier_refusal_prints_ways_to_lift(root):
+    # the refusal names the card.py line for this card, the bare-tier form and the setting
+    c = card(root)
+    set_tier(c, 'strong/high')
+    code, out = run(root, 'sub-lead', '--card', str(c), '--no-remote', '--dry-run')
+    assert code == 1, out
+    assert 'card.py do L0002 --decision "使用者指明：sub-lead 用 strong/high" --apply' in out, out
+    assert '只寫 strong 不帶 /effort' in out and 'common.models.role_tiers.sub_lead' in out, out
+    assert 'launch.py 沒有等級參數' in out, out
+
+
 @pytest.mark.parametrize('line,ok', [
     ('- 2026-12-03 01:30 使用者指明：sub-lead 用 strong/high', True),
     ('- 2026-12-03 01:30 使用者指明：sub-lead 用 strong', True),          # bare tier covers every effort
