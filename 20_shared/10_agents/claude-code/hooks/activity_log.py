@@ -3,6 +3,7 @@
 # 結束碼：恆 0；任何錯誤靜默放行
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -10,12 +11,27 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common  # noqa: E402
 
 WRITE_TOOLS = ('Edit', 'Write', 'NotebookEdit')
+SHELL_TOOLS = ('Bash', 'PowerShell')
 DEFAULT_REMINDER_CALLS = 10
 # Conservative guess, not measured (round3 Q8 option 2); tune after real outputs are measured.
 OUTPUT_WARN_CHARS = 25000
+# card.py subcommands that write the card whose id follows them.
+CARD_CMD = r'card\.py[\'"]?\s+(?:--root\s+\S+\s+)?(?:do|state|log|accept|dispatch|reject|set)\s+%s(?![\w-])'
+
+
+def is_card_cmd(pp, p):
+    """A shell command running card.py on the own card counts as a card write."""
+    cmd = (p.get('tool_input') or {}).get('command')
+    own = common.resolve_card(pp, os.environ.get('AI_CARD'))
+    if not isinstance(cmd, str) or not own:
+        return False
+    cid = common.card_id(own)
+    return bool(cid) and re.search(CARD_CMD % re.escape(cid), cmd, re.IGNORECASE) is not None
 
 
 def is_card_write(pp, p):
+    if p.get('tool_name') in SHELL_TOOLS:
+        return is_card_cmd(pp, p)
     if p.get('tool_name') not in WRITE_TOOLS:
         return False
     ti = p.get('tool_input') or {}

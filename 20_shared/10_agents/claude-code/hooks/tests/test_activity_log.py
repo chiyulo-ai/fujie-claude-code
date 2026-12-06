@@ -94,6 +94,28 @@ def test_card_write_resets_counter(root):
     assert r['calls_since_card_write'] == 0 and r['last_card_write_at'] == NOW
 
 
+def test_card_py_on_own_card_counts_as_card_write(root):
+    card = make_card(root)
+    e = env(root, card)
+    for _ in range(3):
+        tool(root, e)
+    tool(root, e, command='python 20_shared/30_tools/cli/card/card.py do L0001 --now x --apply')
+    assert rec(root)['calls_since_card_write'] == 0
+    for _ in range(4):
+        batch(root, e, PS)
+    batch(root, e, ('Bash', {'command': 'cd /c/proj && python "C:/x/card.py" state L0001 --next y --apply'}))
+    assert rec(root)['batches_since_card_write'] == 0
+
+
+def test_card_py_on_other_card_or_read_only_does_not_count(root):
+    card = make_card(root)
+    e = env(root, card)
+    for cmd in ('python card.py do L00012 --apply', 'python card.py do L0002 --apply',
+                'python card.py show L0001', 'python card.py do --help'):
+        tool(root, e, command=cmd)
+    assert rec(root)['calls_since_card_write'] == 4
+
+
 def test_reminder_count_reads_setting(root):
     card = make_card(root)
     d = root / '10_rulebook' / '50_settings' / 'common'
