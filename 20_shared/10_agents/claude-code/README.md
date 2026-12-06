@@ -88,7 +88,7 @@ python 20_shared\10_agents\claude-code\launch\launch.py <角色> [--card <路徑
 |---|---|---|
 | `quota.json` | 狀態列 | `captured_at`、`captured_epoch`、`session`、`session_id`、`five_hour`、`seven_day`；各區間：`used_percentage`（0–100）、`resets_at`（epoch 秒）、`resets_at_local`、`stale`（沿用舊值時為 true）。同一區間取較高的讀數，閒置 session 的舊讀數蓋不掉新的 |
 | `sessions/<名>.json` | hook | `session`、`session_id`、`role`、`card`、`last_tool_at`、`last_tool_epoch`、`last_tool`、`tool_calls`、`calls_since_card_write`、`last_card_write_at`、`stop_blocks`、`last_block_at`、`last_block_rule`、`last_stop_at`、`last_stop_rule`、`handoff_block_done`、`quota_block_key`、`rule8_key`、`reminded_handoff`、`blocked_count`、`last_prompt_at`、`last_reply_at`、`last_error`、`last_error_at` |
-| `sessions/<名>.status.json` | 狀態列 | `session`、`session_id`、`model`、`context_tokens`、`context_pct`、`context_size`、`updated_at`、`updated_epoch` |
+| `sessions/<名>.status.json` | 狀態列 | `session`、`session_id`、`model`、`context_tokens`、`context_pct`、`context_size`、`updated_at`、`updated_epoch`。`context_pct` 是官方 `used_percentage`：對壓縮窗（`autoCompactWindow`）算，關掉自動壓縮才對全窗，狀態列印成「ctx 壓縮窗 N%」；全窗比例用 `context_tokens / context_size`；交棒門檻讀 `context_tokens` |
 | `launch/<名>.json` | 啟動器 | 啟動紀錄：`session`、`role`、`type`、`card`、`model`、`effort`、`settings`、`bundle`、`resume`、`mode`、`pid`、`pid_created`、`launcher_pid`、`started_at`、`started_epoch`、`cwd`、`exited_at`、`exit_code` |
 | `launch/<名>.spec.json`、`launch/<名>.settings.json` | 啟動器 | 啟動檔（指令與環境變數）、解析後的設定檔 |
 | `bundles/<名>.md`、`bundles/baseline.md` | 啟動器 | 開場包 |

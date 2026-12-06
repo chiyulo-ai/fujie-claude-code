@@ -1,5 +1,5 @@
 # 用途：狀態列程式。印 1 行（模型、context、5 小時與 7 天額度）；把 rate_limits 原子寫入 usage\quota.json（另記全部鍵名與 5h／7d 以外的視窗）；把本 session 的 context 用量寫入 usage\sessions\<session>.status.json
-# 用法：由角色設定檔的 statusLine 呼叫；stdin 收狀態列的 JSON（欄位見 https://code.claude.com/docs/en/statusline ，2026-11-22 查）
+# 用法：由角色設定檔的 statusLine 呼叫；stdin 收狀態列的 JSON（欄位見 https://code.claude.com/docs/en/statusline ，2026-12-06 查；context_window.used_percentage 對壓縮窗算，關掉自動壓縮才對全窗）
 # 結束碼：恆 0（寫檔失敗仍印狀態列）
 import json
 import os
@@ -122,7 +122,9 @@ def fmt_pct(v):
 def status_line(data, quota, now):
     cw = data.get('context_window') or {}
     model = (data.get('model') or {}).get('display_name') or '?'
-    ctx = 'ctx ' + fmt_pct(cw.get('used_percentage'))
+    # used_percentage counts against the auto-compact window since CC 2.1.336 (same as /context), so the label says so;
+    # the token count after it is the absolute size that handoff thresholds read
+    ctx = 'ctx 壓縮窗 ' + fmt_pct(cw.get('used_percentage'))
     tok = cw.get('total_input_tokens')
     if isinstance(tok, (int, float)) and tok > 0:
         ctx += ' %dk' % round(tok / 1000)

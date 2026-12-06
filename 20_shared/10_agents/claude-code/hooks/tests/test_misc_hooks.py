@@ -64,7 +64,7 @@ def sl_env(root, session='lead-1'):
 
 def test_statusline_prints_line_and_writes_files(root):
     code, out = run_script('usage_statusline', sl_payload(), sl_env(root))
-    assert code == 0 and out.strip() == 'Model X | ctx 34% 68k | 5h 24% @05:00 | 7d 41% @11-25 03:00'
+    assert code == 0 and out.strip() == 'Model X | ctx 壓縮窗 34% 68k | 5h 24% @05:00 | 7d 41% @11-25 03:00'
     pp = common.paths(root)
     q = common.read_json(pp.quota)
     assert q['session'] == 'lead-1' and q['five_hour']['used_percentage'] == 23.5
