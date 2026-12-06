@@ -33,7 +33,7 @@ chiyulo-ai 下 3 包；fujie、fujie-skeleton 各自單獨能用，本包要疊�
 |---|---|---|
 | [`fujie`](https://github.com/chiyulo-ai/fujie) | 規章、設定表、命令列工具、skill、測試、卡範本、說明頁 | 想照現成做法直接用 |
 | `fujie-claude-code`（本包） | Claude Code 的啟動器、hooks、看門、設定表，疊在 fujie 上 | 用 Claude Code |
-| [`fujie-skeleton`](https://github.com/chiyulo-ai/fujie-skeleton) | 規章架構與示範條、角色表、卡範本；沒有工具 | 想自己填內容 |
+| [`fujie-skeleton`](https://github.com/chiyulo-ai/fujie-skeleton) | 規章架構與示範條、角色表、卡範本；只附無依賴自檢 `check.py` | 想自己填內容 |
 
 ## 內容
 | 路徑 | 用途 |
