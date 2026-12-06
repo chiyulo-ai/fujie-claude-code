@@ -23,6 +23,7 @@ Mistakes only Claude Code makes. 1 line each: mistake → how to avoid. Mistakes
 ## Sessions and settings
 - `-p` mode opens a frontier-tier model and charges past the plan limit without asking → do not use `claude -p`; always open sessions through `launch\launch.py`.
 - `denyInsteadOfPrompting`, `autoMode`, `autoContinueAtUsageLimit` have no effect in project settings, and the last one turns the feature off → write them only in the role settings file.
+- New auto mode refusals appear after an update with no settings change → since 2.1.336 auto mode reviews more Bash and PowerShell commands, and since 2.1.337 it asks for approval instead of refusing when its safety check can't run (official changelog); check these first, and watch new refusals for 1 week before adding to `permissions.allow`. Whether `denyInsteadOfPrompting` turns that ask into a deny is unverified.
 - Subagents do not receive the bundle injected by launch arguments → they get baseline from the SubagentStart hook; the dispatch prompt still states scope and report format.
 - Background subagents disappear when the main process ends and do not rerun after resume → when dispatching, write 1 line in the card's Running; check it first on return.
 - You cannot run `/compact`, `/goal`, `/exit` yourself → hand off at the threshold; the stop gate decides when to stop.
