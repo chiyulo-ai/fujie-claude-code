@@ -75,6 +75,11 @@ chiyulo-ai 下 3 包；fujie、fujie-skeleton 各自單獨能用，本包要疊�
    python 20_shared/30_tools/cli/run-tests/run_tests.py
    ```
    預期：`settings.py check` OK；`check.py` 0 FAIL（WARN 可留）；測試全過（page-shot 要先照共用包 README 裝 Playwright）。
+   疊完 `git status` 會多出本包帶進的未追蹤夾與 `10_rulebook/50_settings/index.md` 改動。建議提交 1 次；不提交的話，之後自己的改動會混在這批裡，`check.py` 只看改動檔的項目也會一直掃到它們：
+   ```
+   git add -A
+   git commit -m "chore: 疊入 fujie-claude-code"
+   ```
 5. 試跑啟動器（只印指令，不開視窗）：`python 20_shared\10_agents\claude-code\launch\launch.py lead --dry-run`
 6. 開 lead：雙擊 `20_shared\10_agents\claude-code\launch\lead.bat`。失敗時視窗會 `pause` 等按鍵，好讓你看錯誤；從腳本或別的 shell 呼叫時改用 `python 20_shared\10_agents\claude-code\launch\launch.py lead`，不會停住。
 
