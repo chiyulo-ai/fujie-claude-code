@@ -25,6 +25,10 @@ One section per release, newest first. Each has: changes, migration steps, known
 - `README.md`「已知限制」：「用別家 AI」與 `PORTING.md` 改成連到 fujie 該節；加 1 行說明為何只支援 Windows 仍附 `launch.sh`（1 行轉呼叫殼，留給自行移植的人，未在 macOS、Linux 測過）。原因：讀者找不到「用別家 AI」在哪；Windows 限定卻附 `.sh` 看似矛盾（backlog #20、#21）。
 - worker、reviewer 每回合的 1 行（`turn_line.py`）附「靜默施工」1 句，收尾格式取設定 `common.reply.worker_final_format`；自動整理後（`compact_reread.py`，SessionStart compact）除了提醒重讀卡，再附卡的 `rules`、`rules_ref` 與同一句；5 份角色設定檔加 PreCompact hook（matcher auto），印摘要須保留的項目。原因：開場包已寫「靜默提醒不回文字」，實測工作中途的文字多半是在回系統的靜默提醒；規則只在開頭、離決策點太遠，自動整理後規章段也可能被摘要掉，要在每回合與整理後補 1 句。
 - `README.md`「測試」段實測數字更新為 fujie `8ca1c75` 疊本包 `8140d97`：`run_tests.py` 過 30、不過 0、略過 1；`check.py` WARN 8→5。原因：fujie 的 page-shot 測試改成沒裝 Playwright 時 SKIP，原寫「不過 1」已過時，讀者會以為有壞。
+- hooks：用 `card.py do`、`state`、`log` 改自己的卡也算寫卡，唯讀用法不算（commit 3812935）。原因：提醒原本只認 Edit、Write 改卡檔，用 card.py 改卡時計數不歸零，會誤報。
+- hooks：狀態列改以 session 的 total_input_tokens 有無變動判讀數新鮮，新鮮讀數即使較低也取代（commit 4a8735b）。原因：用量重設後 resets_at 不變，狀態列一直顯示舊的高讀數（例如 7d 100%）。
+- `launch.py`：sub-lead 等級高於基準時，印出可直接用的 card.py 指令與要改的設定鍵，並註明 launch.py 沒有等級參數（commit ead532b）。原因：原訊息只說在卡的 Decisions 記 1 行，讀者不知道怎麼寫。
+- `notes.md`：加 2 條 Claude Code 專屬失誤：輸出存檔後整檔讀回、PowerShell 下 `gh --jq` 引號會壞，各附避免做法（commit 19f7713）。原因：這 2 種會多耗額度或重送。
 
 ### 遷移步驟 Migration steps
 1. 在本包 `git pull`。
