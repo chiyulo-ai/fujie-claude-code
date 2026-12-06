@@ -1,4 +1,4 @@
-"""卡 L####：launch 中英雙收（sub-lead frontier、API 計費同意、首句取自 first_prompts.py）。"""
+"""launch 中英雙收（sub-lead frontier、API 計費同意、首句取自 first_prompts.py）。"""
 import importlib.util
 
 from test_launch import LAUNCH, card, lead_with_decisions, root, run, stamp  # noqa: F401  (root is a fixture)

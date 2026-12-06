@@ -293,7 +293,7 @@ def test_quota_window_and_settings(root):
 
 
 def test_handoff_tokens_role_default_without_settings(root):
-    # 讀不到設定時用 common.py 的固定值：lead、sub-lead 170000，其餘 200000（卡 L#### 審查要補 2；卡 L####）
+    # 讀不到設定時用 common.py 的固定值：lead、sub-lead 170000，其餘 200000
     pp = common.paths(root)
     assert common.get_setting(pp, 'common.session.handoff_point') is None
     assert common.get_setting(pp, 'claude-code.limits.handoff_tokens') is None

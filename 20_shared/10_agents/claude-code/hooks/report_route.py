@@ -1,6 +1,6 @@
 # 用途：回報收件者檢查（由 pay_guard.py 在同一個行程內呼叫）。worker、reviewer、sub-lead 用 SendMessage 送給 lead 名（角色名 lead、lead<數字>、lead-<數字>）或 sub-lead 名（sub-lead-<範圍>[-n]）但不是該卡現任 owner 時：reroute 給改送現任的 tool_input，decide 給擋下理由並提示現任
 # 用法：pay_guard.py 呼叫 reroute(payload, pp, role) 或 decide(payload, pp, role)；角色設定檔 PreToolUse 的 matcher 要含 SendMessage
-# 結束碼：無（零件）；reroute 回傳新 tool_input 或 None，decide 回傳擋下理由字串或 None；lead 名在 <id>_lead.md 缺或 owner 空時擋（卡 L####）；sub-lead 卡或 owner 找不到時放行
+# 結束碼：無（零件）；reroute 回傳新 tool_input 或 None，decide 回傳擋下理由字串或 None；lead 名在 <id>_lead.md 缺或 owner 空時擋；sub-lead 卡或 owner 找不到時放行
 import re
 from pathlib import Path
 

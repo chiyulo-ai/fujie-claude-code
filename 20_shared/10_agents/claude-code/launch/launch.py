@@ -860,7 +860,7 @@ def main(argv=None):
                     help='api：本 session 改用 API 金鑰計費（apiKeyHelper，自動不開 Remote Control）；不帶＝訂閱，重開時不沿用')
     ap.add_argument('--force-owner', action='store_true', help='卡的 owner 是別的 session 且還在跑時照開（同一張卡會有 2 個 session）')
     ap.add_argument('--dry-run', action='store_true')
-    ap.add_argument('--apply', action='store_true', help='無作用（不帶 --dry-run 就會開）；只印 WARN（卡 L####）')
+    ap.add_argument('--apply', action='store_true', help='無作用（不帶 --dry-run 就會開）；只印 WARN')
     ap.add_argument('--inner', help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
     if a.inner:

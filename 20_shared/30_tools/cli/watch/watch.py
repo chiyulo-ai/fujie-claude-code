@@ -1,4 +1,4 @@
-# 用途：看門。不用模型：找出「在做、自動推進、有負責人」的卡，看負責的 session 行程在不在、多久沒有工具呼叫（Waiting 的 until 過後滿設定分鐘且之後沒呼叫也算）；不符就先停原行程，再經啟動器重開。worker 啟動滿 10 分卡仍 todo 就從卡重開 1 次；lead 卡在 deadline 前 30 分、到點與每 lead_wake_minutes 分各喚醒 1 次（卡 L####）。每天 20:00 後第 1 次另收結案的 worker、reviewer：關行程（視窗跟著關）並封存左欄
+# 用途：看門。不用模型：找出「在做、自動推進、有負責人」的卡，看負責的 session 行程在不在、多久沒有工具呼叫（Waiting 的 until 過後滿設定分鐘且之後沒呼叫也算）；不符就先停原行程，再經啟動器重開。worker 啟動滿 10 分卡仍 todo 就從卡重開 1 次；lead 卡在 deadline 前 30 分、到點與每 lead_wake_minutes 分各喚醒 1 次。每天 20:00 後第 1 次另收結案的 worker、reviewer：關行程（視窗跟著關）並封存左欄
 # 用法：python watch.py [--apply] [--card <卡號或路徑>] [--close-done]（預設乾跑只列會做什麼；--apply 才停行程、重開、收尾；--close-done 不等 20:00 現在就跑收尾）
 # 結束碼：0 沒事或已處理｜1 乾跑發現要處理的、或超過重開上限未動｜2 處理失敗
 import argparse

@@ -1,4 +1,4 @@
-"""卡 L####：hooks 中英雙收（BLOCKED_WORDS、done_claim、pay_guard 授權／同意／可寫）。"""
+"""hooks 中英雙收（BLOCKED_WORDS、done_claim、pay_guard 授權／同意／可寫）。"""
 import common
 from conftest import load, make_card
 from test_pay_guard import RUN_WATCH, data, hit, schedule_setup  # noqa: F401  (data is a fixture)

@@ -78,7 +78,7 @@ python 20_shared\10_agents\claude-code\launch\launch.py <角色> [--card <路徑
 - hook 只掛在角色設定檔，只跟啟動器走。不經啟動器開的 Claude 只受專案設定的 deny 擋。
 - hook 出錯：`pay_guard.py` 的紅線類（push、paid-guard、identity-read）擋下（fail-closed），其餘 hook 靜默放行；`pay_guard.py`、`stop_gate.py` 出錯時記 1 行進 blocked.log（source `hook-error`）；結束碼恆 0。
 - 收工閘門的規則代號與順序以 `hooks/stop_gate.py` 的程式為準（另有 0、0s、0c、4b、5p、R 等），本檔不重抄全部。主要幾條：卡的 `owner` 不是本 session、有 `pause.flag`、`drive: wait` → 放行｜額度到上限（設定 `common.quota.five_hour_stop`）或到 `common.quota.five_hour_checkpoint` 而 State 不是最新 → 擋 1 次要求寫 State｜Waiting 有 `until:` 未過期且等的 session 還在，或有背景子代理、session 內排程 → 放行｜對話到交棒門檻（設定 `common.session.handoff_point`）→ 擋 1 次｜Next 只剩遭擋或要使用者決定的事 → 要求改 `blocked`｜`status: doing`、`drive: auto`、Next 不空 → 擋「接著做」｜其餘放行。
-- 規則 0s（卡 L####，接在 0 之後、1 之前）：不擋。lead、sub-lead、worker、reviewer 回合結尾有文字時記 1 行到 `20_shared/20_work/usage/logs/silent-text/<yyyyMMdd>.log`（Tab 分欄：時刻、session、角色、字數、非空行數、自己的卡的 status，不是 owner 寫 `-`），供用量檢討統計。
+- 規則 0s（接在 0 之後、1 之前）：不擋。lead、sub-lead、worker、reviewer 回合結尾有文字時記 1 行到 `20_shared/20_work/usage/logs/silent-text/<yyyyMMdd>.log`（Tab 分欄：時刻、session、角色、字數、非空行數、自己的卡的 status，不是 owner 寫 `-`），供用量檢討統計。
 - 防空轉：閘門連續擋 5 次而中間沒有任何工具呼叫就放行並記 `blocked.log`（Claude Code 自己的上限是 8 次）。
 - State 是最新：最後 1 次寫卡之後的工具呼叫 ≤3 次，或卡檔 5 分內改過。
 - 暫停旗標：lead、sub-lead 收到的使用者訊息含「暫停」「收工」就設，含「開工」就清（字在設定 `common.autonomy.pause_words`、`resume_words`）。前面 2 字內有「不、別、勿、沒、未、無、免」不算；以 `<` 開頭的機器訊息不算。

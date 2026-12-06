@@ -22,7 +22,7 @@ status: draft
 3. 行程在不在：讀 `usage/launch/<owner>.json` 的 pid，核對行程存在且建立時刻相同；沒有啟動紀錄才掃行程命令列的 `--name <owner>`。
 4. 行程不在 → 重開。額度用完（設定 `common.quota.five_hour_stop`）還沒重設時先不開，重設後下一輪再開。
 5. 行程在：`usage/sessions/<owner>.json` 的最後工具呼叫超過設定 `common.watch.idle_minutes`（45）分 → 先停再重開。不算的情況：卡的 Waiting 有 `until:` 未過期｜額度用完在等重設｜卡的 State 寫了預估（`預估 90 分`、`estimate: 2h`）且還在預估內。
-6. 行程在、卡的 Waiting 有 `until:`、現在已過該時刻滿設定 `common.watch.waiting_overdue_minutes`（10）分、最後工具呼叫（或啟動時刻）早於該時刻 → 先停再重開，不等 45 分。時限後有工具呼叫的照第 5 點判。額度用完在等重設時不判（維護者 2026-11-27 同意第 6 題，卡 L####）。
+6. 行程在、卡的 Waiting 有 `until:`、現在已過該時刻滿設定 `common.watch.waiting_overdue_minutes`（10）分、最後工具呼叫（或啟動時刻）早於該時刻 → 先停再重開，不等 45 分。時限後有工具呼叫的照第 5 點判。額度用完在等重設時不判（維護者 2026-11-27 同意第 6 題）。
 7. 重開：`launch.py <角色> --card <卡> --name <owner> --resume <session id>`（接原對話）。同一個 session 60 分內第 2 次重開改成不帶 `--resume`，從卡重開。6 小時內重開滿 3 次就不再動，印 `STOP` 等人看。
 
 ## 沒開工與喚醒 lead
@@ -32,7 +32,7 @@ status: draft
 11. 間隔（F8）：距 max（最後工具呼叫、啟動、上次喚醒）滿設定 `common.autonomy.lead_wake_minutes`（40）分 → 喚醒 1 次，記在 `_lead_wake`。設 0 關掉。
 12. 喚醒：行程在先停，再 `launch.py lead --card <卡> --name <owner> --resume <session id> --prompt <1 行>`；不算進第 7 點的重開次數。
 
-## 每日收尾（維護者 2026-11-24，卡 L####）
+## 每日收尾（維護者 2026-11-24）
 Claude Code 做完一回合不會自己結束，視窗會一直開著；這段把結案的關掉。
 - 何時：設定 `common.session.daily_close` 登記後才啟動；每天 `at`（20:00）之後的第 1 次 `--apply` 跑 1 次，跑完在 `usage/watch.state.json` 記 `_daily_close` 日期。沒登記時只有 `--close-done` 會跑。`--card` 時不跑。
 - 對象：`usage/launch/*.json` 中 `role` 在 `roles`（worker、reviewer）、行程還在、卡 `status: done`、卡檔 `done_grace_minutes`（20）分內沒改過；不是別張未結案的卡或 lead 卡的 `owner`、`previous`。lead、sub-lead、assistant 不收。
