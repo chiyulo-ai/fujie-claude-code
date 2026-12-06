@@ -10,6 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common  # noqa: E402
 
 WINDOWS = (('five_hour', '5h'), ('seven_day', '7d'))
+ACTIVITY_KEEP_S = 8 * 86400   # forget sessions idle longer than one 7-day window plus a day
 
 
 def local_iso(epoch):
@@ -30,25 +31,50 @@ def pick_window(rl, key):
         return None
 
 
-def merge_window(prev, new, now_epoch):
-    """Sessions that sit idle keep reporting an old reading. Within one window usage only rises, so keep the higher
-    reading; a window that resets later replaces an earlier one. A window already past its reset is kept until a
-    newer one arrives, so readers can tell 'reset, next window not started' from 'no reading'."""
+def merge_window(prev, new, now_epoch, fresh=None):
+    """fresh: True when this session made an API call since its last report (its rate_limits are current), False for
+    a repaint of an idle session (its reading may predate a usage reset), None when that cannot be told.
+    A fresh reading replaces the held one even when lower: a usage reset lowers usage without moving resets_at.
+    A non-fresh reading never overrides a live one in the same window. With fresh unknown, keep the
+    higher reading as before. seen_epoch is when a session last confirmed the held reading. A window already past its
+    reset is kept until a newer one arrives, so readers can tell 'reset, next window not started' from 'no reading'."""
     def live(w):
         return isinstance(w, dict) and isinstance(w.get('resets_at'), (int, float)) and w['resets_at'] > now_epoch
     if not live(prev):
         if new:
-            return new
+            return dict(new, seen_epoch=now_epoch)
         return dict(prev) if isinstance(prev, dict) and isinstance(prev.get('resets_at'), (int, float)) else None
     if not new:
         return dict(prev, stale=True)
     if new['resets_at'] <= now_epoch:
         return dict(prev, stale=True)
-    if abs(new['resets_at'] - prev['resets_at']) <= 120:
-        best = new if new['used_percentage'] >= (prev.get('used_percentage') or 0) else dict(prev)
-        best.pop('stale', None)
-        return best
-    return new if new['resets_at'] > prev['resets_at'] else dict(prev)
+    same = abs(new['resets_at'] - prev['resets_at']) <= 120
+    if not same:
+        return dict(new, seen_epoch=now_epoch) if new['resets_at'] > prev['resets_at'] else dict(prev)
+    if fresh:
+        return dict(new, seen_epoch=now_epoch)
+    if fresh is None and new['used_percentage'] >= (prev.get('used_percentage') or 0):
+        return dict(new, seen_epoch=now_epoch)
+    held = dict(prev)
+    held.pop('stale', None)
+    return held
+
+
+def track_activity(prev, data, now_epoch):
+    """(fresh, activity). activity maps session_id -> last total_input_tokens and when it changed; a change means the
+    session made an API call, so its rate_limits are current. fresh is None without a session_id or token count."""
+    old = (prev or {}).get('activity')
+    act = {k: v for k, v in old.items() if isinstance(v, dict) and isinstance(v.get('epoch'), (int, float))
+           and now_epoch - v['epoch'] < ACTIVITY_KEEP_S} if isinstance(old, dict) else {}
+    sid = data.get('session_id')
+    tokens = (data.get('context_window') or {}).get('total_input_tokens')
+    if not isinstance(sid, str) or not sid or not isinstance(tokens, (int, float)):
+        return None, act
+    seen = act.get(sid)
+    fresh = not (isinstance(seen, dict) and seen.get('tokens') == tokens)
+    if fresh:
+        act[sid] = {'tokens': tokens, 'epoch': round(now_epoch, 2)}
+    return fresh, act
 
 
 def extra_keys(rl):
@@ -69,17 +95,20 @@ def build_quota(data, now, prev, session):
     rec = {'captured_at': common.iso(now), 'captured_epoch': round(common.epoch(now), 2),
            'session': session, 'session_id': data.get('session_id'),
            'rate_limit_keys': sorted(k for k in rl if isinstance(k, str))}
+    fresh, activity = track_activity(prev, data, common.epoch(now))
     for key, _ in WINDOWS:
-        rec[key] = merge_window((prev or {}).get(key), pick_window(rl, key), common.epoch(now))
+        rec[key] = merge_window((prev or {}).get(key), pick_window(rl, key), common.epoch(now), fresh)
     old = (prev or {}).get('extra_windows')
     old = old if isinstance(old, dict) else {}
     extra = {}
     for key in sorted(set(extras) | set(old)):
-        w = merge_window(old.get(key), pick_window(rl, key), common.epoch(now))
+        w = merge_window(old.get(key), pick_window(rl, key), common.epoch(now), fresh)
         if w:
             extra[key] = w
     if extra:
         rec['extra_windows'] = extra
+    if activity:
+        rec['activity'] = activity
     return rec
 
 
