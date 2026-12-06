@@ -3,7 +3,8 @@
 # 結束碼：恆 0；任何錯誤靜默放行
 # 規格：https://code.claude.com/docs/en/hooks.md（2026-12-06 查；SubagentStop 輸入含 last_assistant_message、stop_hook_active、agent_type；decision block 的 reason 交給子代理）
 # 首行格式讀 check.py 設定 report_first_line（同 check report-format，定義只在那裡）；行數上限讀設定 common.reply.report_max_lines
-# 已知限制：子代理改用 SubagentHandback 工具交件時，last_assistant_message 只是收尾句，會被誤判 1 次；stop_hook_active 為真即放行，不會迴圈
+# 子代理用 SubagentHandback 工具交件時，報告在該工具的 tool_input.message，last_assistant_message 只是收尾句：
+# 讀 agent_transcript_path，見到 SubagentHandback 的 tool_use 就略過不查；stop_hook_active 為真即放行，不會迴圈
 import json
 import os
 import re
@@ -16,6 +17,36 @@ import common  # noqa: E402
 CHECK_CONFIG = '20_shared/30_tools/cli/check/config.json'
 MAX_LINES_SETTING = 'common.reply.report_max_lines'
 DEFAULT_MAX_LINES = 6
+HANDBACK_TOOL = 'SubagentHandback'
+
+
+def _has_handback(node):
+    if isinstance(node, dict):
+        if node.get('type') == 'tool_use' and node.get('name') == HANDBACK_TOOL:
+            return True
+        return any(_has_handback(v) for v in node.values())
+    if isinstance(node, list):
+        return any(_has_handback(v) for v in node)
+    return False
+
+
+def used_handback(transcript_path):
+    # Transcript schema is undocumented; scan every JSONL record for a tool_use block named SubagentHandback.
+    if not isinstance(transcript_path, str) or not transcript_path:
+        return False
+    try:
+        with open(transcript_path, encoding='utf-8', errors='replace') as f:
+            for line in f:
+                if HANDBACK_TOOL not in line:
+                    continue
+                try:
+                    if _has_handback(json.loads(line)):
+                        return True
+                except ValueError:
+                    continue
+    except OSError:
+        return False
+    return False
 
 
 def first_line_pattern(root):
@@ -42,6 +73,8 @@ def main():
         return
     text = p.get('last_assistant_message')
     if not isinstance(text, str) or not text.strip():
+        return
+    if used_handback(p.get('agent_transcript_path')):
         return
     root = common.find_root(p.get('cwd') or None)
     pat = first_line_pattern(root)

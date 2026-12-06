@@ -88,6 +88,42 @@ def test_empty_message_and_other_event_skip(tmp_path):
     assert run(root, 'bad', hook_event_name='Stop') is None
 
 
+def write_transcript(tmp_path, records):
+    t = tmp_path / 'agent.jsonl'
+    t.write_text('\n'.join(json.dumps(r, ensure_ascii=False) for r in records) + '\n', encoding='utf-8')
+    return str(t)
+
+
+def handback_record(msg):
+    return {'type': 'assistant', 'message': {'role': 'assistant', 'content': [
+        {'type': 'tool_use', 'id': 'toolu_1', 'name': 'SubagentHandback', 'input': {'message': msg}}]}}
+
+
+def test_handback_closing_line_not_blocked(tmp_path):
+    # Report went through SubagentHandback; last_assistant_message is only a closing sentence.
+    t = write_transcript(tmp_path, [{'type': 'user', 'message': {'role': 'user', 'content': 'go'}},
+                                    handback_record(GOOD),
+                                    {'type': 'assistant', 'message': {'role': 'assistant',
+                                                                      'content': [{'type': 'text', 'text': '已交件。'}]}}])
+    assert run(make_root(tmp_path), '已交件。', agent_transcript_path=t) is None
+
+
+def test_transcript_without_handback_still_checked(tmp_path):
+    t = write_transcript(tmp_path, [{'type': 'assistant', 'message': {'content': [
+        {'type': 'text', 'text': 'SubagentHandback 這個字出現在文字裡不算'},
+        {'type': 'tool_use', 'name': 'Read', 'input': {'file_path': 'a'}}]}}])
+    out = run(make_root(tmp_path), '我查完了', agent_transcript_path=t)
+    assert out['decision'] == 'block'
+
+
+def test_missing_or_broken_transcript_still_checked(tmp_path):
+    root = make_root(tmp_path)
+    assert run(root, '我查完了', agent_transcript_path=str(tmp_path / 'nope.jsonl'))['decision'] == 'block'
+    bad = tmp_path / 'bad.jsonl'
+    bad.write_text('{not json SubagentHandback\n', encoding='utf-8')
+    assert run(root, '我查完了', agent_transcript_path=str(bad))['decision'] == 'block'
+
+
 def test_fixed_parameters():
     spec = importlib.util.spec_from_file_location('subagent_report_check_p', HOOK)
     m = importlib.util.module_from_spec(spec)
@@ -95,3 +131,4 @@ def test_fixed_parameters():
     assert m.CHECK_CONFIG == '20_shared/30_tools/cli/check/config.json'
     assert m.MAX_LINES_SETTING == 'common.reply.report_max_lines'
     assert m.DEFAULT_MAX_LINES == 6
+    assert m.HANDBACK_TOOL == 'SubagentHandback'
