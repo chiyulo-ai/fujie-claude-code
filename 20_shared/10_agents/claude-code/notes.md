@@ -17,6 +17,8 @@ Mistakes only Claude Code makes. 1 line each: mistake → how to avoid. Mistakes
 - Moving a large folder at once is refused → move it subfolder by subfolder.
 - Glob `20_shared/**` also scans `20_shared\90_trash\` and scratch → narrow to the tool folder, e.g. `20_shared/30_tools/**/<file name>`.
 - `!` commands the user pastes run in bash, not PowerShell → in commands for the user use `/` in paths and `rm` to delete; give a command once, resend only on failure (card L####).
+- Saving output to a file, then reading the whole file back → Grep for line numbers first, then Read with offset/limit.
+- `gh --jq` under PowerShell breaks on quoting and gets resent → use `gh … --json <fields> | ConvertFrom-Json`; do not write `--jq`.
 
 ## Sessions and settings
 - `-p` mode opens a frontier-tier model and charges past the plan limit without asking → do not use `claude -p`; always open sessions through `launch\launch.py`.
