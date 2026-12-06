@@ -29,6 +29,9 @@ One section per release, newest first. Each has: changes, migration steps, known
 - hooks：狀態列改以 session 的 total_input_tokens 有無變動判讀數新鮮，新鮮讀數即使較低也取代（commit 4a8735b）。原因：用量重設後 resets_at 不變，狀態列一直顯示舊的高讀數（例如 7d 100%）。
 - `launch.py`：sub-lead 等級高於基準時，印出可直接用的 card.py 指令與要改的設定鍵，並註明 launch.py 沒有等級參數（commit ead532b）。原因：原訊息只說在卡的 Decisions 記 1 行，讀者不知道怎麼寫。
 - `notes.md`：加 2 條 Claude Code 專屬失誤：輸出存檔後整檔讀回、PowerShell 下 `gh --jq` 引號會壞，各附避免做法（commit 19f7713）。原因：這 2 種會多耗額度或重送。
+- `watch`：暫停時仍關閒置過久與已結案的 session（commit 4451b2e）。原因：暫停原本連收尾都不做，暫停幾天就留下一堆開著的 session；改成暫停只擋重開。
+- `README.md`「測試」段實測數字更新為 fujie `806677a` 疊本包 `294619c`：`check.py` WARN 2、FAIL 0；`run_tests.py` 過 30、不過 0、略過 1。原因：兩包都已前進，舊數字對不上現況。
+- guard-bypass 測試的 xfail 理由改通用說法（commit 0982390）。原因：原理由帶維護者工作區的內部編號。
 
 ### 遷移步驟 Migration steps
 1. 在本包 `git pull`。

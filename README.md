@@ -86,10 +86,10 @@ chiyulo-ai 下 3 包；fujie、fujie-skeleton 各自單獨能用，本包要疊�
 ## 測試
 本包的測試要先疊進 fujie（選配安裝第 3 步），再在 fujie 根跑第 4 步的 `run_tests.py`。只 clone 本包、在本包根直接跑 pytest，會因缺主包的檔大量失敗，不代表壞掉。
 
-實測（2026-12-06，乾淨 clone：fujie `8ca1c75` 疊本包 `8140d97`，Windows 11、Python 3.14）：
+實測（2026-12-06，乾淨 clone：fujie `806677a` 疊本包 `294619c`，Windows 11、Python 3.14）：
 - `settings.py index --apply`：38 張子表；`settings.py check`：OK，308 筆。
-- `check.py`：51 項 OK 45、WARN 5、FAIL 0、SKIP 1（fujie 單獨：OK 47、WARN 1、FAIL 0、SKIP 3）。
-- `run_tests.py`：過 30、不過 0、略過 1（634s）。略過的是 `components/ui/tests/mic.test.mjs`（要 Edge headless）；`page-shot` 沒裝 Playwright 時實截各項 SKIP，整組算過。
+- `check.py`：51 項 OK 48、WARN 2、FAIL 0、SKIP 1（fujie 單獨：OK 48、WARN 0、FAIL 0、SKIP 3）。
+- `run_tests.py`：過 30、不過 0、略過 1（627s）。前一版組合曾在 CPU 忙時不過 1 組，重跑未重現。略過的是 `components/ui/tests/mic.test.mjs`（要 Edge headless）；`page-shot` 沒裝 Playwright 時實截各項 SKIP，整組算過。
 - 第 5 步乾跑未在這次實測中執行。
 
 ## 已知限制
