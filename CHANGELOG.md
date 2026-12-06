@@ -11,9 +11,10 @@ One section per release, newest first. Each has: changes, migration steps, known
 
 ## 未發布 Unreleased
 ### 變更 Changes
-- 新增 `CHANGELOG.md`（本檔）。原因：使用者 2026-12-06 10:02 要每個大改動記原因與變更紀錄；本包原本沒有變更紀錄。
+- 新增 `CHANGELOG.md`（本檔）。原因：每個大改動要記原因與變更紀錄；本包原本沒有變更紀錄。
 - 新增 `.gitignore`（`__pycache__/`、`*.pyc`、`.pytest_cache/`）。原因：跑過測試後工作區留下未追蹤的 `__pycache__/`，容易誤提交。
-- `README.md` 加「方案一覽」3 包表。原因：使用者 2026-12-06 09:57 定 3 包全列。
+- `README.md` 加「方案一覽」3 包表。原因：3 包定案全列，讀者從任一包都看得到另外 2 包。
+- `CHANGELOG.md` 原因欄去掉日期時刻與引述，改寫成通用原因。原因：公開包不留維護者私人對話紀錄。
 - `README.md` 加「測試」段：測試要先疊進 fujie 再跑；`20_shared/30_tools/cli/watch/README.md` 的 pytest 指令同樣註明。原因：只在本包根跑 pytest 會因缺主包檔大量失敗，讀者會以為壞掉。
 - `README.md` 選配安裝第 3 步列出要複製的 3 個夾，註明會覆蓋同名檔（含 `.claude\settings.json`）。原因：原文沒有覆蓋提醒。
 - 啟動器 `launch.py --dry-run` 加預查：`claude` CLI 在 PATH（或 `AI_CLAUDE_BIN`）、角色設定檔指到的 hook 與狀態列 `.py` 都在、根的 `.claude/settings.json` 合法；缺項印 `FAIL` 與修法，結束碼 1（commit f5a5990）。原因：乾跑原本不查環境，缺件要等開 lead 才發現。
