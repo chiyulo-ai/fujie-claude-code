@@ -13,7 +13,7 @@ from conftest import HOOKS, load
 
 m = load('pay_guard')
 REAL = Path(HOOKS).resolve().parents[3] / '10_rulebook' / 'denylist.json'
-GAP = pytest.mark.xfail(strict=True, reason='guard 未擋（L0226 A6），改不改 guard 待決定')
+GAP = pytest.mark.xfail(strict=True, reason='已知缺口：guard 未擋萬用字元、變數或複合指令藏起的目標，改不改 guard 待決定')
 
 
 @pytest.fixture
