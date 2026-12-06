@@ -63,4 +63,4 @@ Register-ScheduledTask -TaskName 'AI-watch' -Action $act -Trigger $trg -Settings
 `*/10 * * * * cd <根> && python3 20_shared/30_tools/cli/watch/watch.py --apply >/dev/null 2>&1`（crontab）；重開用 `tmux`。移除：刪掉這一行。
 
 ## 測試
-`python -m pytest 20_shared\30_tools\cli\watch\tests -q -p no:cacheprovider`（行程查詢、停止、啟動都換成假函式）
+`python -m pytest 20_shared\30_tools\cli\watch\tests -q -p no:cacheprovider`（要先疊進 fujie、在 fujie 根跑；只在本包根跑會缺主包的檔而失敗）（行程查詢、停止、啟動都換成假函式）

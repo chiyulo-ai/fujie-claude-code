@@ -1,0 +1,39 @@
+---
+type: Changelog
+title: fujie-claude-code 變更紀錄
+status: draft
+---
+# fujie-claude-code 變更紀錄 Changelog
+每版 1 段，新的在上。每段固定 3 小段：變更、遷移步驟、已知問題。格式同 [fujie](https://github.com/chiyulo-ai/fujie) 的 `CHANGELOG.md`。
+One section per release, newest first. Each has: changes, migration steps, known issues.
+
+已在用舊版的人：先看「遷移步驟」，照做完再照 `README.md` 選配安裝第 4 步跑檢查與測試。
+
+## 未發布 Unreleased
+### 變更 Changes
+- 新增 `CHANGELOG.md`（本檔）。原因：使用者 2026-12-06 10:02 要每個大改動記原因與變更紀錄；本包原本沒有變更紀錄。
+- 新增 `.gitignore`（`__pycache__/`、`*.pyc`、`.pytest_cache/`）。原因：跑過測試後工作區留下未追蹤的 `__pycache__/`，容易誤提交。
+- `README.md` 加「方案一覽」3 包表。原因：使用者 2026-12-06 09:57 定 3 包全列。
+- `README.md` 加「測試」段：測試要先疊進 fujie 再跑；`20_shared/30_tools/cli/watch/README.md` 的 pytest 指令同樣註明。原因：只在本包根跑 pytest 會因缺主包檔大量失敗，讀者會以為壞掉。
+- `README.md` 選配安裝第 3 步列出要複製的 3 個夾，註明會覆蓋同名檔（含 `.claude\settings.json`）。原因：原文沒有覆蓋提醒。
+- 啟動器 `launch.py --dry-run` 加預查：`claude` CLI 在 PATH（或 `AI_CLAUDE_BIN`）、角色設定檔指到的 hook 與狀態列 `.py` 都在、根的 `.claude/settings.json` 合法；缺項印 `FAIL` 與修法，結束碼 1（commit f5a5990）。原因：乾跑原本不查環境，缺件要等開 lead 才發現。
+- `register-watch.bat` 改用 PowerShell 7（`pwsh`）；PATH 上沒有 `pwsh` 時印 `FAIL` 與安裝提示、結束碼 1、不註冊（commit eb57364，issue #5）。原因：本包其餘說明都寫 pwsh，bat 卻叫 Windows PowerShell 5.1。
+
+### 遷移步驟 Migration steps
+1. 在本包 `git pull`。
+2. 照 `README.md` 選配安裝第 3 步重新疊進 fujie（改過的同名檔先備份）。
+3. 照第 4 步跑 `settings.py index --apply`、`check.py`、`run_tests.py`。
+4. 已用 `register-watch.bat` 註冊過看門的：先確認 PATH 上有 `pwsh`，再重跑一次 `register-watch.bat`。
+
+### 已知問題 Known issues
+- 見 `README.md`「已知限制」。
+
+## 2026-12-04 首次公開 First public release
+### 變更 Changes
+- 首次公開：啟動器、hooks、看門、Claude Code 設定表、`.claude/settings.json`。
+
+### 遷移步驟 Migration steps
+- 無（首版）。None (first release).
+
+### 已知問題 Known issues
+- 見 `README.md`「已知限制」。

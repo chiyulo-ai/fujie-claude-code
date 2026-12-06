@@ -26,6 +26,15 @@ The rulebook in the full package is the author's suggestion, not a requirement. 
 
 一行安裝：把這行貼給你的 AI agent：`請讀 https://github.com/chiyulo-ai/fujie/blob/main/docs/INSTALL.md 我要裝 Claude Code 選配包；照裡面的步驟先問我問題，我確認後再裝。`
 
+## 方案一覽
+chiyulo-ai 下 3 包；fujie、fujie-skeleton 各自單獨能用，本包要疊在 fujie 上。
+
+| 包 | 內容 | 誰需要 |
+|---|---|---|
+| [`fujie`](https://github.com/chiyulo-ai/fujie) | 規章、設定表、命令列工具、skill、測試、卡範本、說明頁 | 想照現成做法直接用 |
+| `fujie-claude-code`（本包） | Claude Code 的啟動器、hooks、看門、設定表，疊在 fujie 上 | 用 Claude Code |
+| [`fujie-skeleton`](https://github.com/chiyulo-ai/fujie-skeleton) | 規章架構與示範條、角色表、卡範本；沒有工具 | 想自己填內容 |
+
 ## 內容
 | 路徑 | 用途 |
 |---|---|
@@ -49,7 +58,8 @@ The rulebook in the full package is the author's suggestion, not a requirement. 
    ```
    git clone https://github.com/chiyulo-ai/fujie-claude-code.git
    ```
-3. 把本包的 3 個夾疊進共用包（合併資料夾；本包的 `README.md`、`LICENSE` 不複製）：
+3. 把本包的 3 個夾疊進共用包（合併資料夾；本包的 `README.md`、`CHANGELOG.md`、`LICENSE`、`.gitignore` 不複製）。要複製的 3 個夾：`10_rulebook\`、`20_shared\`、`.claude\`。
+   注意：共用包裡同路徑同名的檔會被本包版本覆蓋，含 `.claude\settings.json`；改過這些檔就先備份，複製後再合併。
    ```
    robocopy fujie-claude-code\10_rulebook fujie\10_rulebook /E
    robocopy fujie-claude-code\20_shared fujie\20_shared /E
@@ -68,6 +78,9 @@ The rulebook in the full package is the author's suggestion, not a requirement. 
 5. 試跑啟動器（只印指令，不開視窗）：`python 20_shared\10_agents\claude-code\launch\launch.py lead --dry-run`
 6. 開 lead：雙擊 `20_shared\10_agents\claude-code\launch\lead.bat`。失敗時視窗會 `pause` 等按鍵，好讓你看錯誤；從腳本或別的 shell 呼叫時改用 `python 20_shared\10_agents\claude-code\launch\launch.py lead`，不會停住。
 
+## 測試
+本包的測試要先疊進 fujie（選配安裝第 3 步），再在 fujie 根跑第 4 步的 `run_tests.py`。只 clone 本包、在本包根直接跑 pytest，會因缺主包的檔大量失敗，不代表壞掉。
+
 ## 已知限制
 - 只支援 Windows（PowerShell 7、robocopy、`.bat`）。macOS、Linux 只用共用包，照共用包的 `PORTING.md` 與「用別家 AI」自己接啟動器。
 - 第 5 步乾跑、第 6 步開 lead 沒在乾淨 clone 上自動驗證；`launch/tests/` 只測單元。第 1 次照做時，先跑第 5 步看印出的指令，再開 lead。
@@ -77,7 +90,7 @@ The rulebook in the full package is the author's suggestion, not a requirement. 
 搬走或刪掉這 4 處，再跑一次第 4 步的 `index --apply`：`20_shared/10_agents/claude-code/`、`10_rulebook/50_settings/agents/claude-code/`、`20_shared/30_tools/cli/watch/`、`.claude/settings.json`。
 
 ## 維護
-跟著共用包修 bug、同步工作流更新；補丁另外發布，變更見 GitHub Releases。不承諾時程。
+跟著共用包修 bug、同步工作流更新；補丁另外發布，變更見 [`CHANGELOG.md`](CHANGELOG.md) 與 GitHub Releases。不承諾時程。
 
 ## 授權
 MIT，見 `LICENSE`。
