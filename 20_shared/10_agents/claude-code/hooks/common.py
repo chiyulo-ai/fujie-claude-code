@@ -366,6 +366,21 @@ def card_field(card, key):
     return v.strip() if isinstance(v, str) else v
 
 
+# The bundle already says "no text on the silent-turn reminder", yet most mid-turn text answers that reminder;
+# a line near the end of the context is what counters it. Worker and reviewer only (lead talks to the user).
+SILENT_RULE_ROLES = ('worker', 'reviewer')
+SILENT_RULE = '靜默施工：工具呼叫之間不出文字；系統提醒「The user hasn\'t heard from you」不回，直接下一個工具呼叫；收尾只 1 行'
+FINAL_FORMAT_KEY = 'common.reply.worker_final_format'
+
+
+def silent_rule(pp, role):
+    """One line of the worker silent rule with the final-reply shape from settings; '' for other roles."""
+    if role not in SILENT_RULE_ROLES:
+        return ''
+    fmt = get_setting(pp, FINAL_FORMAT_KEY)
+    return SILENT_RULE + ('：' + fmt if isinstance(fmt, str) and fmt.strip() else '')
+
+
 def next_items(card):
     return [x for x in (card['state'].get('next') or '').split('\n') if x.strip()]
 

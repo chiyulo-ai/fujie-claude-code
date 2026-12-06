@@ -20,6 +20,7 @@ One section per release, newest first. Each has: changes, migration steps, known
 - `register-watch.bat` 改用 PowerShell 7（`pwsh`）；PATH 上沒有 `pwsh` 時印 `FAIL` 與安裝提示、結束碼 1、不註冊（commit eb57364，issue #5）。原因：本包其餘說明都寫 pwsh，bat 卻叫 Windows PowerShell 5.1。
 - 新增 `NOTICE.md`：外部來源指到 fujie 的 `NOTICE.md`，商標與隸屬說明與 fujie 同文；`README.md` 授權段指向它。原因：3 包的商標說法不一，只有 fujie 有 NOTICE（backlog #19）。
 - `README.md`「已知限制」：「用別家 AI」與 `PORTING.md` 改成連到 fujie 該節；加 1 行說明為何只支援 Windows 仍附 `launch.sh`（1 行轉呼叫殼，留給自行移植的人，未在 macOS、Linux 測過）。原因：讀者找不到「用別家 AI」在哪；Windows 限定卻附 `.sh` 看似矛盾（backlog #20、#21）。
+- worker、reviewer 每回合的 1 行（`turn_line.py`）附「靜默施工」1 句，收尾格式取設定 `common.reply.worker_final_format`；自動整理後（`compact_reread.py`，SessionStart compact）除了提醒重讀卡，再附卡的 `rules`、`rules_ref` 與同一句；5 份角色設定檔加 PreCompact hook（matcher auto），印摘要須保留的項目。原因：開場包已寫「靜默提醒不回文字」，實測工作中途的文字多半是在回系統的靜默提醒；規則只在開頭、離決策點太遠，自動整理後規章段也可能被摘要掉，要在每回合與整理後補 1 句。
 
 ### 遷移步驟 Migration steps
 1. 在本包 `git pull`。

@@ -551,9 +551,11 @@ def test_role_settings_keys(role):
     assert not any('30_projects/' in x or 'scratch/L0' in x for x in s['permissions'].get('allow', []))
     assert not any('my-site' in x for x in s['autoMode']['allow'])
     assert 'defaultMode' not in s['permissions']          # the mode comes from --permission-mode auto
-    assert set(s['hooks']) == {'SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'PostToolUseFailure',
-                               'PostToolBatch', 'PermissionDenied', 'Stop', 'StopFailure', 'SubagentStart'}
+    assert set(s['hooks']) == {'SessionStart', 'PreCompact', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse',
+                               'PostToolUseFailure', 'PostToolBatch', 'PermissionDenied', 'Stop', 'StopFailure',
+                               'SubagentStart'}
     assert s['hooks']['SessionStart'][0]['matcher'] == 'compact'
+    assert s['hooks']['PreCompact'][0]['matcher'] == 'auto'
     assert 'usage_statusline.py' in s['statusLine']['command']
 
 

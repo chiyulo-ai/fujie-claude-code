@@ -16,12 +16,12 @@ Claude Code 專屬的東西只放這裡與根的 `.claude\settings.json`。換�
 | `launch\lead.bat`、`worker.bat`、`launch.ps1`、`launch.sh` | 薄殼，只轉呼叫 `launch.py` |
 | `launch\settings\<角色>.settings.json` | 5 份角色設定檔（lead、sub-lead、worker、reviewer、baseline），用 `--settings` 帶入 |
 | `hooks\stop_gate.py` | 收工閘門（Stop）：10 條規則 |
-| `hooks\turn_line.py` | 每回合 1 行（UserPromptSubmit）：時刻、額度；存原文；暫停旗標 |
+| `hooks\turn_line.py` | 每回合 1 行（UserPromptSubmit）：時刻、額度；存原文；暫停旗標；worker、reviewer 附靜默施工 1 句 |
 | `hooks\pay_guard.py` | 付費與紅線守門（PreToolUse）：照 `10_rulebook\denylist.json` 的 guard；同行程內跑 `root_guard.py`、`report_route.py` |
 | `hooks\report_route.py` | 回報收件者（pay_guard 內呼叫）：worker、reviewer 用 SendMessage 送給不是 lead 卡現任 owner 的 lead 名就擋，提示現任 lead |
 | `hooks\activity_log.py` | 蓋最後工具呼叫時刻、記遭擋、存最後回覆、沒寫卡的提醒 |
 | `hooks\subagent_context.py` | 把 baseline 開場包交給子代理（SubagentStart） |
-| `hooks\compact_reread.py` | 自動整理後提醒重讀卡（SessionStart，matcher compact） |
+| `hooks\compact_reread.py` | 自動整理後提醒重讀卡，附卡的 rules、rules_ref 與靜默施工 1 句（SessionStart，matcher compact）；整理前印摘要須保留項（PreCompact，matcher auto） |
 | `hooks\usage_statusline.py` | 狀態列：寫 `quota.json`、印 1 行 |
 | `hooks\root_guard.py`、`battery_watch.py`、`mojibake_check.py` | 根目錄白名單、電量提示、亂碼偵測（沿用） |
 | `hooks\common.py` | 共用：找根、路徑、卡解析、額度、設定值、執行期檔、行程存活 |
@@ -72,7 +72,8 @@ python 20_shared\10_agents\claude-code\launch\launch.py <角色> [--card <路徑
 | Stop | `activity_log.py`、`stop_gate.py`、`mojibake_check.py` | 擋下時 `{"decision":"block","reason":…}` |
 | StopFailure | `activity_log.py` | 無；記錯誤種類 |
 | SubagentStart | `subagent_context.py` | baseline 開場包（9,500 字內） |
-| SessionStart（compact） | `compact_reread.py` | 先重讀卡 `AI_CARD` |
+| SessionStart（compact） | `compact_reread.py` | 先重讀卡 `AI_CARD`；附卡的 rules、rules_ref；worker、reviewer 附靜默施工 1 句 |
+| PreCompact（auto） | `compact_reread.py` | 純文字：摘要須保留的項目 |
 
 - hook 只掛在角色設定檔，只跟啟動器走。不經啟動器開的 Claude 只受專案設定的 deny 擋。
 - hook 出錯：`pay_guard.py` 的紅線類（push、paid-guard、identity-read）擋下（fail-closed），其餘 hook 靜默放行；`pay_guard.py`、`stop_gate.py` 出錯時記 1 行進 blocked.log（source `hook-error`）；結束碼恆 0。

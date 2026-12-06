@@ -1,4 +1,4 @@
-# 用途：每回合 1 行（UserPromptSubmit hook）：時刻、日期、5 小時與 7 天額度（quota.json 有額外視窗就逐個附上）、電腦負載（CPU、可用記憶體、claude session 數，超門檻加提示）、本 session 第幾次呼叫與對話用量；lead 在 cc-update 該跑未跑時附 1 段提醒；把這一則原文存到 records\raw\<session>\；依「暫停」「收工」「開工」設或清暫停旗標
+# 用途：每回合 1 行（UserPromptSubmit hook）：時刻、日期、5 小時與 7 天額度（quota.json 有額外視窗就逐個附上）、電腦負載（CPU、可用記憶體、claude session 數，超門檻加提示）、本 session 第幾次呼叫與對話用量；lead 在 cc-update 該跑未跑時附 1 段提醒；把這一則原文存到 records\raw\<session>\；依「暫停」「收工」「開工」設或清暫停旗標；worker、reviewer 每回合附靜默施工 1 句
 # 用法：由角色設定檔的 hooks.UserPromptSubmit 呼叫；stdin 收 JSON（prompt 欄是使用者原文）；stdout 印 additionalContext
 # 結束碼：恆 0；任何錯誤靜默放行
 import os
@@ -322,6 +322,9 @@ def main():
     remind = cc_update_note(pp, ref, common.role())
     if remind:
         text += '｜' + remind
+    rule = common.silent_rule(pp, common.role())   # worker / reviewer, every turn
+    if rule:
+        text += '｜' + rule
     if pp.pause.exists() and not notes:
         text += '｜暫停旗標在'
     if notes:
