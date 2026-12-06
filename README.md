@@ -83,11 +83,11 @@ chiyulo-ai 下 3 包；fujie、fujie-skeleton 各自單獨能用，本包要疊�
 ## 測試
 本包的測試要先疊進 fujie（選配安裝第 3 步），再在 fujie 根跑第 4 步的 `run_tests.py`。只 clone 本包、在本包根直接跑 pytest，會因缺主包的檔大量失敗，不代表壞掉。
 
-實測（日期、fujie 與本包的 commit、環境：待 v1.0.0 發布前實跑填入）：
-- `settings.py index --apply`、`settings.py check`：（待填）
-- `check.py`：（待填）
-- `run_tests.py`：（待填）
-- 第 5 步乾跑：（待填）
+實測（2026-12-07；fujie f3fa4c9、本包 7376b2d；Windows 11、PowerShell 7、Python 3.14.5）：
+- `settings.py index --apply`、`settings.py check`：37 張子表、301 筆，OK
+- `check.py`：51 項，OK 50、WARN 0、FAIL 0、SKIP 1
+- `run_tests.py`：過 30、不過 0、略過 1（mic.test.mjs 要 Edge CDP），約 11 分
+- 第 5 步乾跑：未跑（實跑環境的守門擋下），待使用者自行跑
 
 ## 已知限制
 - 只支援 Windows（PowerShell 7、robocopy、`.bat`）。macOS、Linux 只用共用包，照共用包的 [`PORTING.md`](https://github.com/chiyulo-ai/fujie/blob/main/PORTING.md) 與 [「用別家 AI」](https://github.com/chiyulo-ai/fujie/blob/main/docs/REFERENCE.md#用別家-ai-other-vendors)（`docs/REFERENCE.md`）自己接啟動器。
