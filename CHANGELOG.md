@@ -18,6 +18,8 @@ One section per release, newest first. Each has: changes, migration steps, known
 - `README.md` 選配安裝第 3 步列出要複製的 3 個夾，註明會覆蓋同名檔（含 `.claude\settings.json`）。原因：原文沒有覆蓋提醒。
 - 啟動器 `launch.py --dry-run` 加預查：`claude` CLI 在 PATH（或 `AI_CLAUDE_BIN`）、角色設定檔指到的 hook 與狀態列 `.py` 都在、根的 `.claude/settings.json` 合法；缺項印 `FAIL` 與修法，結束碼 1（commit f5a5990）。原因：乾跑原本不查環境，缺件要等開 lead 才發現。
 - `register-watch.bat` 改用 PowerShell 7（`pwsh`）；PATH 上沒有 `pwsh` 時印 `FAIL` 與安裝提示、結束碼 1、不註冊（commit eb57364，issue #5）。原因：本包其餘說明都寫 pwsh，bat 卻叫 Windows PowerShell 5.1。
+- 新增 `NOTICE.md`：外部來源指到 fujie 的 `NOTICE.md`，商標與隸屬說明與 fujie 同文；`README.md` 授權段指向它。原因：3 包的商標說法不一，只有 fujie 有 NOTICE（backlog #19）。
+- `README.md`「已知限制」：「用別家 AI」與 `PORTING.md` 改成連到 fujie 該節；加 1 行說明為何只支援 Windows 仍附 `launch.sh`（1 行轉呼叫殼，留給自行移植的人，未在 macOS、Linux 測過）。原因：讀者找不到「用別家 AI」在哪；Windows 限定卻附 `.sh` 看似矛盾（backlog #20、#21）。
 
 ### 遷移步驟 Migration steps
 1. 在本包 `git pull`。

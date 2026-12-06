@@ -58,7 +58,7 @@ chiyulo-ai 下 3 包；fujie、fujie-skeleton 各自單獨能用，本包要疊�
    ```
    git clone https://github.com/chiyulo-ai/fujie-claude-code.git
    ```
-3. 把本包的 3 個夾疊進共用包（合併資料夾；本包的 `README.md`、`CHANGELOG.md`、`LICENSE`、`.gitignore` 不複製）。要複製的 3 個夾：`10_rulebook\`、`20_shared\`、`.claude\`。
+3. 把本包的 3 個夾疊進共用包（合併資料夾；本包的 `README.md`、`CHANGELOG.md`、`LICENSE`、`NOTICE.md`、`.gitignore` 不複製）。要複製的 3 個夾：`10_rulebook\`、`20_shared\`、`.claude\`。
    注意：共用包裡同路徑同名的檔會被本包版本覆蓋，含 `.claude\settings.json`；改過這些檔就先備份，複製後再合併。
    ```
    robocopy fujie-claude-code\10_rulebook fujie\10_rulebook /E
@@ -82,7 +82,8 @@ chiyulo-ai 下 3 包；fujie、fujie-skeleton 各自單獨能用，本包要疊�
 本包的測試要先疊進 fujie（選配安裝第 3 步），再在 fujie 根跑第 4 步的 `run_tests.py`。只 clone 本包、在本包根直接跑 pytest，會因缺主包的檔大量失敗，不代表壞掉。
 
 ## 已知限制
-- 只支援 Windows（PowerShell 7、robocopy、`.bat`）。macOS、Linux 只用共用包，照共用包的 `PORTING.md` 與「用別家 AI」自己接啟動器。
+- 只支援 Windows（PowerShell 7、robocopy、`.bat`）。macOS、Linux 只用共用包，照共用包的 [`PORTING.md`](https://github.com/chiyulo-ai/fujie/blob/main/PORTING.md) 與 [「用別家 AI」](https://github.com/chiyulo-ai/fujie/blob/main/docs/REFERENCE.md#用別家-ai-other-vendors)（`docs/REFERENCE.md`）自己接啟動器。
+- `launch/launch.sh` 只是轉呼叫 `launch.py` 的 1 行殼，留給自己移植的人當起點（工具邏輯都寫在 Python，`.ps1`、`.sh` 只當啟動殼）；沒在 macOS、Linux 測過，不算支援。
 - 第 5 步乾跑、第 6 步開 lead 沒在乾淨 clone 上自動驗證；`launch/tests/` 只測單元。第 1 次照做時，先跑第 5 步看印出的指令，再開 lead。
 - 角色設定檔（`launch/settings/*.settings.json`）只擋付費網域的 WebFetch，其餘網域可讀；規章權限表的 Rule of Two 欄只記錄不擋。點名公司區或個人區的卡，不要同時要它讀外部網頁。
 
@@ -93,6 +94,6 @@ chiyulo-ai 下 3 包；fujie、fujie-skeleton 各自單獨能用，本包要疊�
 跟著共用包修 bug、同步工作流更新；補丁另外發布，變更見 [`CHANGELOG.md`](CHANGELOG.md) 與 GitHub Releases。不承諾時程。
 
 ## 授權
-MIT，見 `LICENSE`。
+MIT，見 `LICENSE`；外部來源與商標說明見 `NOTICE.md`。
 
 本專案為獨立作品，與 Anthropic 無隸屬，未獲其背書；Claude、Claude Code 為 Anthropic 的商標。fujie is an independent project, not affiliated with or endorsed by Anthropic.
