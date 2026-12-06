@@ -61,6 +61,10 @@ def root(tmp_path):
         shutil.copy(REAL / '10_rulebook' / f, r / '10_rulebook' / f)
     shutil.copy(REAL / '20_shared/30_tools/cli/bundle/bundle.py', r / '20_shared/30_tools/cli/bundle/bundle.py')
     shutil.copy(REAL / '20_shared/30_tools/cli/records/first_prompts.py', r / '20_shared/30_tools/cli/records/first_prompts.py')
+    # --dry-run checks hook scripts and .claude/settings.json under the root (card L0707 D2)
+    shutil.copytree(LAUNCH.parent / 'hooks', r / '20_shared/10_agents/claude-code/hooks', ignore=shutil.ignore_patterns('tests', '__pycache__'))
+    (r / '.claude').mkdir()
+    (r / '.claude/settings.json').write_text('{}', encoding='utf-8')
     return r
 
 

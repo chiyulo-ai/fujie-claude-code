@@ -38,6 +38,7 @@ python 20_shared\10_agents\claude-code\launch\launch.py <角色> [--card <路徑
 - 開 lead：雙擊 `launch\lead.bat`，或 `python …\launch.py lead`。沒給卡時找 `20_work\cards\<id>_lead.md`。
 - 開 worker：`launch\worker.bat <卡號>`，或 `python …\launch.py worker --card L#### --type builder`。
 - `--dry-run`：只印根、名稱、等級、設定檔、開場包字數、環境變數、完整指令。不寫檔、不開視窗。
+  - 另查 3 項：`claude` CLI 在 PATH（或 `AI_CLAUDE_BIN`）、角色設定檔裡 hook 與狀態列指到的 `.py` 都在、根的 `.claude/settings.json` 在且是合法 JSON。缺項印 `FAIL` 與修法，結束碼 1；全過印 `OK`，結束碼 0。
 - 視窗標題（wt 模式）：lead＝session 名；worker、reviewer、sub-lead＝`<session 名>｜<卡 title 前 20 字>`；`--title` 覆寫；`;` 換成空白（wt.exe 的指令分隔字元）。`--dry-run` 印 `title=`。
 - 啟動器做的事：
   1. 找根：從自己的位置往上，找同時有 `10_rulebook` 與 `20_shared` 的夾。

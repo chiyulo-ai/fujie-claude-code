@@ -1,6 +1,6 @@
 # 用途：開 1 個 Claude Code session：找根 → 組開場包 → 選角色設定檔 → 組 claude 指令 → 在新終端機視窗執行（Windows 用 wt，沒有就開新主控台；Linux 用 tmux，沒有就原地執行）
 # 用法：python launch.py <lead|sub-lead|worker|reviewer|baseline> [--card <路徑或卡號>] [--name <session 名>] [--type <worker 型>] [--resume <session id>|--resume-owner] [--prompt <首句>] [--remote|--no-remote] [--billing subscription|api] [--mode auto|wt|console|tmux|here] [--force-owner] [--dry-run] [--apply（無作用，印 WARN）]
-# 結束碼：0 已送出（--dry-run 只印指令）｜1 拒絕且未動（角色不明、卡找不到、卡的 owner 是別的 session 且還在跑或看門會重開、同名 session 還在跑、開場包超過上限、設定檔壞、sub-lead 卡 Scope 沒寫夾或等級高於設定且 Decisions 沒有使用者明令行）｜2 中途失敗（視窗開不起來、找不到 claude）
+# 結束碼：0 已送出（--dry-run 只印指令，且 3 項檢查都過）｜1 拒絕且未動（--dry-run 檢查沒過：claude CLI、hook 檔、.claude/settings.json；角色不明、卡找不到、卡的 owner 是別的 session 且還在跑或看門會重開、同名 session 還在跑、開場包超過上限、設定檔壞、sub-lead 卡 Scope 沒寫夾或等級高於設定且 Decisions 沒有使用者明令行）｜2 中途失敗（視窗開不起來、找不到 claude）
 import argparse
 import importlib.util
 import json
@@ -52,6 +52,8 @@ API_KEY_HELPER = HERE / 'api_key_helper.py'
 # Same shape as the schedule consent in hooks/pay_guard.py.
 BILLING_GRANT_HOURS = 24
 BILLING_LEDGER = 'billing_consent.json'
+PROJECT_SETTINGS = '.claude/settings.json'   # project-level deny list; checked by --dry-run (card L0707 D2)
+PY_PATH_RE = re.compile(r'"([^"]+\.py)"|(\S+\.py)(?=\s|$)')
 
 
 def load_module(name, path):
@@ -402,6 +404,56 @@ def resolve_settings(pp, role, warn):
     if data.get('permissions', {}).get('denyInsteadOfPrompting') is not True:
         warn('角色設定檔沒有 permissions.denyInsteadOfPrompting: true：%s' % src.name)
     return src, data
+
+
+def hook_scripts(settings):
+    """Absolute .py paths named by command entries (hooks, statusLine) of resolved settings, in order, no repeats."""
+    found = []
+
+    def add(s):
+        if isinstance(s, str) and s.endswith('.py') and Path(s).is_absolute() and s not in found:
+            found.append(s)
+
+    def walk(o):
+        if isinstance(o, dict):
+            if o.get('type') == 'command':
+                for arg in o.get('args') or []:
+                    add(arg)
+                for m in PY_PATH_RE.finditer(o.get('command') or ''):
+                    add(m.group(1) or m.group(2))
+            for v in o.values():
+                walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v)
+    walk(settings)
+    return found
+
+
+def preflight(pp, settings):
+    """--dry-run checks (card L0707 D2): claude CLI on PATH, hook scripts, project settings. [(level, message)]."""
+    out = []
+    exe = os.environ.get('AI_CLAUDE_BIN') or shutil.which('claude')   # same lookup as run_inner
+    if exe:
+        out.append(('OK', '找到 claude CLI：%s' % exe))
+    else:
+        out.append(('FAIL', '找不到 claude CLI（PATH 裡沒有）｜修法：照官方說明裝 Claude Code，或把 claude 所在夾加進 PATH，開新終端機再跑'))
+    hooks = hook_scripts(settings)
+    missing = [h for h in hooks if not Path(h).is_file()]
+    for h in missing:
+        out.append(('FAIL', '缺 hook 檔：%s｜修法：從 fujie-claude-code 補回 20_shared/10_agents/claude-code/hooks/' % rel(pp, h)))
+    if hooks and not missing:
+        out.append(('OK', 'hook 檔 %d 個都在' % len(hooks)))
+    ps = Path(pp.root) / PROJECT_SETTINGS
+    if not ps.is_file():
+        out.append(('FAIL', '缺 %s｜修法：從 fujie-claude-code 複製 %s 到根' % (PROJECT_SETTINGS, PROJECT_SETTINGS)))
+    else:
+        try:
+            json.loads(ps.read_text(encoding='utf-8-sig'))
+            out.append(('OK', '%s 在且是合法 JSON' % PROJECT_SETTINGS))
+        except (ValueError, OSError) as e:
+            out.append(('FAIL', '%s 讀不了：%s｜修法：修正 JSON，或從 fujie-claude-code 重新複製' % (PROJECT_SETTINGS, e)))
+    return out
 
 
 def launch_env(pp, role, session, card, wtype):
@@ -854,6 +906,13 @@ def main(argv=None):
         for k in sorted(p['env']):
             print('env 設定 %s=%s' % (k, p['env'][k]))
         print('command=claude %s' % quote(args))
+        checks = preflight(pp, p['settings'])
+        for level, msg in checks:
+            say(level, msg)
+        bad = sum(1 for level, _ in checks if level == 'FAIL')
+        if bad:
+            say('FAIL', '乾跑檢查 %d 項沒過，照上面修法補齊再開；未開視窗、未寫檔' % bad)
+            return 1
         say('OK', '乾跑，未開視窗、未寫檔')
         return 0
     try:
