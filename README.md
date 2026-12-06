@@ -58,8 +58,8 @@ chiyulo-ai 下 3 包；fujie、fujie-skeleton 各自單獨能用，本包要疊�
    ```
    git clone https://github.com/chiyulo-ai/fujie-claude-code.git
    ```
-3. 把本包的 3 個夾疊進共用包（合併資料夾；本包的 `README.md`、`CHANGELOG.md`、`LICENSE`、`NOTICE.md`、`.gitignore` 不複製）。要複製的 3 個夾：`10_rulebook\`、`20_shared\`、`.claude\`。
-   注意：共用包裡同路徑同名的檔會被本包版本覆蓋，含 `.claude\settings.json`；改過這些檔就先備份，複製後再合併。
+3. 把本包的 3 個夾疊進共用包（合併資料夾；本包的 `README.md`、`CHANGELOG.md`、`LICENSE`、`NOTICE.md`、`.gitignore` 不複製）。要複製的 3 個夾：`10_rulebook/`、`20_shared/`、`.claude/`。
+   注意：共用包裡同路徑同名的檔會被本包版本覆蓋，含 `.claude/settings.json`；改過這些檔就先備份，複製後再合併。
    ```
    robocopy fujie-claude-code\10_rulebook fujie\10_rulebook /E
    robocopy fujie-claude-code\20_shared fujie\20_shared /E
