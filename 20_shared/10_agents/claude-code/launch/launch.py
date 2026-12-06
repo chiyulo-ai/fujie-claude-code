@@ -52,7 +52,7 @@ API_KEY_HELPER = HERE / 'api_key_helper.py'
 # Same shape as the schedule consent in hooks/pay_guard.py.
 BILLING_GRANT_HOURS = 24
 BILLING_LEDGER = 'billing_consent.json'
-PROJECT_SETTINGS = '.claude/settings.json'   # project-level deny list; checked by --dry-run (card L0707 D2)
+PROJECT_SETTINGS = '.claude/settings.json'   # project-level deny list; checked by --dry-run
 PY_PATH_RE = re.compile(r'"([^"]+\.py)"|(\S+\.py)(?=\s|$)')
 
 
@@ -431,7 +431,7 @@ def hook_scripts(settings):
 
 
 def preflight(pp, settings):
-    """--dry-run checks (card L0707 D2): claude CLI on PATH, hook scripts, project settings. [(level, message)]."""
+    """--dry-run checks: claude CLI on PATH, hook scripts, project settings. [(level, message)]."""
     out = []
     exe = os.environ.get('AI_CLAUDE_BIN') or shutil.which('claude')   # same lookup as run_inner
     if exe:

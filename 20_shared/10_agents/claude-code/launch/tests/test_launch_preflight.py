@@ -1,4 +1,4 @@
-# launch.py --dry-run checks (card L0707 D2): claude CLI on PATH, hook scripts named by the role settings, .claude/settings.json.
+# launch.py --dry-run checks: claude CLI on PATH, hook scripts named by the role settings, .claude/settings.json.
 import importlib.util
 import re
 import sys
@@ -12,7 +12,7 @@ HOOK = '20_shared/10_agents/claude-code/hooks/pay_guard.py'
 
 
 def load():
-    spec = importlib.util.spec_from_file_location('launch_l0707', LAUNCH / 'launch.py')
+    spec = importlib.util.spec_from_file_location('launch_preflight', LAUNCH / 'launch.py')
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
