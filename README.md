@@ -89,7 +89,7 @@ chiyulo-ai 下 3 包；fujie、fujie-skeleton 各自單獨能用，本包要疊�
 實測（2026-12-06，乾淨 clone：fujie `806677a` 疊本包 `294619c`，Windows 11、Python 3.14）：
 - `settings.py index --apply`：38 張子表；`settings.py check`：OK，308 筆。
 - `check.py`：51 項 OK 48、WARN 2、FAIL 0、SKIP 1（fujie 單獨：OK 48、WARN 0、FAIL 0、SKIP 3）。
-- `run_tests.py`：過 30、不過 0、略過 1（627s）。前一版組合曾在 CPU 忙時不過 1 組，重跑未重現。略過的是 `components/ui/tests/mic.test.mjs`（要 Edge headless）；`page-shot` 沒裝 Playwright 時實截各項 SKIP，整組算過。
+- `run_tests.py`：過 30、不過 0、略過 1（627s）。前一版組合第 1 次跑曾不過 1 組，哪組與原因未查，重跑未重現。略過的是 `components/ui/tests/mic.test.mjs`（要 Edge headless）；`page-shot` 沒裝 Playwright 時實截各項 SKIP，整組算過。
 - 第 5 步乾跑未在這次實測中執行。
 
 ## 已知限制
