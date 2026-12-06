@@ -364,6 +364,31 @@ def test_daily_close_apply_stops_archives_notes_once_a_day(root):
     assert not f2.stopped                     # already ran today
 
 
+def test_daily_close_runs_while_paused(root):
+    """Card L####: 12-03..12-05 every pass was paused, so done workers were never closed; pause blocks restarts only."""
+    done_worker(root)
+    common.paths(root).pause.write_text('x', encoding='utf-8')
+    f = CloseFakes()
+    code, lines = close(root, f, apply=True)
+    assert '暫停旗標' in lines[0] and not f.launched
+    assert code == 0 and f.stopped == [[4242]]
+
+
+def test_stale_predecessors_called_each_pass(root, monkeypatch):
+    calls = []
+
+    class R:
+        returncode, stdout = 0, '[session-stop] OK 已關 x'.encode('utf-8')
+    tool = root / '20_shared' / '30_tools' / 'cli' / 'session-stop' / 'session_stop.py'
+    tool.parent.mkdir(parents=True, exist_ok=True)
+    tool.write_text('', encoding='utf-8')
+    monkeypatch.setattr(w.subprocess, 'run', lambda cmd, **k: calls.append(cmd) or R())
+    common.paths(root).pause.write_text('x', encoding='utf-8')
+    code, lines = close(root, CloseFakes(), apply=True, ref=EVENING.replace(hour=10))
+    assert calls and calls[0][-2:] == ['--stale-predecessors', '--apply']
+    assert '[session-stop] OK 已關 x' in lines
+
+
 def test_daily_close_not_before_20(root):
     done_worker(root, age_min=120)
     f = CloseFakes()

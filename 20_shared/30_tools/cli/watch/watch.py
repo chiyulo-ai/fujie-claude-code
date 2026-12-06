@@ -494,10 +494,14 @@ def run(root, apply=False, only=None, ref=None, alive_fn=default_alive, stop_fn=
     common = common or load_common(root)
     pp = common.paths(root)
     ref = ref or common.now()
-    if pp.pause.exists():
-        return 0, ['[%s] OK 有暫停旗標，不動' % TOOL]
     state_path = pp.usage / 'watch.state.json'
     state = common.read_json(state_path, {}) or {}
+    if pp.pause.exists():
+        # card L####: pause stops restarts only; closing finished or stale sessions still runs (12-03..12-05 every
+        # pass was paused, so the 20:00 wrap-up never ran and done workers stayed open)
+        need, failed, lines = wrapup(common, pp, ref, apply, state, state_path, only, close_done, alive_fn, stop_fn,
+                                     archive_fn, note_fn)
+        return (2 if failed else 1 if need else 0), ['[%s] OK 有暫停旗標，不重開' % TOOL] + lines
     lines, need, failed, seen = [], 0, 0, set()
     for path in common.all_cards(pp):
         card = common.read_card(path)
@@ -548,14 +552,39 @@ def run(root, apply=False, only=None, ref=None, alive_fn=default_alive, stop_fn=
         lines.append('[%s] OK 沒有在做、自動推進、有負責人的卡' % TOOL)
     n, fl, more = run_extras(common, pp, ref, apply, state, state_path, seen, only, alive_fn, stop_fn, launch_fn, note_fn)
     need, failed, lines = need + n, failed + fl, lines + more
-    if not only and (close_done or daily_due(daily_conf(common, pp), state, ref)):
+    n, fl, more = wrapup(common, pp, ref, apply, state, state_path, only, close_done, alive_fn, stop_fn,
+                         archive_fn, note_fn)
+    need, failed, lines = need + n, failed + fl, lines + more
+    return (2 if failed else 1 if need else 0), lines
+
+
+def stale_predecessors(pp, apply, run_fn=None):
+    """Card L####: session_stop.py --stale-predecessors closes predecessors on standby past the max."""
+    tool = pp.root / '20_shared' / '30_tools' / 'cli' / 'session-stop' / 'session_stop.py'
+    if not tool.is_file():
+        return 0, 0, ['[%s] WARN 找不到 %s，前任不收' % (TOOL, tool)]
+    cmd = [sys.executable, str(tool), '--stale-predecessors'] + (['--apply'] if apply else [])
+    r = (run_fn or subprocess.run)(cmd, cwd=str(pp.root), capture_output=True, timeout=180)
+    text = (r.stdout or b'').decode('utf-8', 'replace')
+    lines = [ln for ln in text.splitlines() if ln.strip() and '沒有待命超過' not in ln]
+    return (1 if lines and not apply else 0), (1 if r.returncode == 2 else 0), lines
+
+
+def wrapup(common, pp, ref, apply, state, state_path, only, close_done, alive_fn, stop_fn, archive_fn, note_fn):
+    """Closing passes that run even while paused: stale predecessors every pass, done workers once a day."""
+    need, failed, lines = 0, 0, []
+    if only:
+        return need, failed, lines
+    n, fl, lines = stale_predecessors(pp, apply)
+    need, failed = need + n, failed + fl
+    if close_done or daily_due(daily_conf(common, pp), state, ref):
         n, fl, more, complete = daily_close(common, pp, ref, apply, alive_fn, stop_fn, archive_fn, note_fn)
         need, failed, lines = need + n, failed + fl, lines + more
         if apply and complete and not close_done:
             state = common.read_json(state_path, {}) or {}
             state[DAILY_STATE] = ref.date().isoformat()
             common.write_json(state_path, state)
-    return (2 if failed else 1 if need else 0), lines
+    return need, failed, lines
 
 
 def log_path(usage, now):
