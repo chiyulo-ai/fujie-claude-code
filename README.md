@@ -1,7 +1,7 @@
 # fujie-claude-code
 
 [fujie](https://github.com/chiyulo-ai/fujie) 的 Claude Code 選配層：hooks、啟動器、看門、Claude Code 設定表、`.claude/settings.json`。
-這是作者個人的 Claude Code 設定，只支援 Windows，不提供移植。不用 Claude Code 就不用裝；fujie 單獨就能跑，本包單獨不能用。
+這是作者個人的 Claude Code 設定，只支援 Windows；移植自理，起點見[已知限制](#已知限制)。不用 Claude Code 就不用裝；fujie 單獨就能跑，本包單獨不能用。
 
 ## 特點 Highlights
 **AI 會換，你的工作方式不該跟著重來。**
@@ -27,13 +27,7 @@ The rulebook in the full package is the author's suggestion, not a requirement. 
 一行安裝：把這行貼給你的 AI agent：`請讀 https://github.com/chiyulo-ai/fujie/blob/main/docs/INSTALL.md 我要裝 Claude Code 選配包；照裡面的步驟先問我問題，我確認後再裝。`
 
 ## 方案一覽
-chiyulo-ai 下 3 包；fujie、fujie-skeleton 各自單獨能用，本包要疊在 fujie 上。
-
-| 包 | 內容 | 誰需要 |
-|---|---|---|
-| [`fujie`](https://github.com/chiyulo-ai/fujie) | 規章、設定表、命令列工具、skill、測試、卡範本、說明頁 | 想照現成做法直接用 |
-| `fujie-claude-code`（本包） | Claude Code 的啟動器、hooks、看門、設定表，疊在 fujie 上 | 用 Claude Code |
-| [`fujie-skeleton`](https://github.com/chiyulo-ai/fujie-skeleton) | 規章架構與示範條、角色表、卡範本；只附無依賴自檢 `check.py` | 想自己填內容 |
+chiyulo-ai 下 3 包；fujie、fujie-skeleton 各自單獨能用，本包要疊在 fujie 上。3 包的內容與誰需要，見 [fujie README](https://github.com/chiyulo-ai/fujie#readme) 開頭的對照表。
 
 ## 內容
 | 路徑 | 用途 |
@@ -50,16 +44,19 @@ chiyulo-ai 下 3 包；fujie、fujie-skeleton 各自單獨能用，本包要疊�
 ## 選配安裝
 需求：Windows、PowerShell 7、Python 3.11 以上（工具只用標準函式庫；測試要 `pip install pytest`）、git、Claude Code CLI。
 
-1. 先裝共用包，照它的 README 跑完測試：
+1. 先裝共用包，在它的根跑 1 次 `check.py`（全部測試等第 4 步疊完再跑 1 次）：
    ```
    git clone https://github.com/chiyulo-ai/fujie.git
+   cd fujie
+   python 20_shared/30_tools/cli/check/check.py
+   cd ..
    ```
 2. 在同一層取本包：
    ```
    git clone https://github.com/chiyulo-ai/fujie-claude-code.git
    ```
 3. 把本包的 3 個夾疊進共用包（合併資料夾；本包的 `README.md`、`CHANGELOG.md`、`LICENSE`、`NOTICE.md`、`.gitignore` 不複製）。要複製的 3 個夾：`10_rulebook/`、`20_shared/`、`.claude/`。
-   注意：共用包裡同路徑同名的檔會被本包版本覆蓋，含 `.claude/settings.json`；改過這些檔就先備份，複製後再合併。
+   注意：本包版本會覆蓋共用包裡同路徑同名的檔，含 `.claude/settings.json`；改過這些檔就先備份，複製後再合併。
    ```
    robocopy fujie-claude-code\10_rulebook fujie\10_rulebook /E
    robocopy fujie-claude-code\20_shared fujie\20_shared /E
@@ -74,11 +71,11 @@ chiyulo-ai 下 3 包；fujie、fujie-skeleton 各自單獨能用，本包要疊�
    python 20_shared/30_tools/cli/check/check.py
    python 20_shared/30_tools/cli/run-tests/run_tests.py
    ```
-   預期：`settings.py check` OK；`check.py` 0 FAIL（WARN 可留）；測試全過（page-shot 要先照共用包 README 裝 Playwright）。
+   預期：`settings.py check` OK；`check.py` 0 FAIL（WARN 可留）；測試全過（page-shot 要先裝 Playwright，見共用包 [`docs/REFERENCE.md`「安裝細節」](https://github.com/chiyulo-ai/fujie/blob/main/docs/REFERENCE.md#安裝細節-install-details)第 4 步）。
    疊完 `git status` 會多出本包帶進的未追蹤夾與 `10_rulebook/50_settings/index.md` 改動。建議提交 1 次；不提交的話，之後自己的改動會混在這批裡，`check.py` 只看改動檔的項目也會一直掃到它們：
    ```
    git add -A
-   git commit -m "chore: 疊入 fujie-claude-code"
+   git commit -m "chore:setup-疊入 fujie-claude-code"
    ```
 5. 試跑啟動器（只印指令，不開視窗）：`python 20_shared/10_agents/claude-code/launch/launch.py lead --dry-run`
 6. 開 lead：雙擊 `20_shared\10_agents\claude-code\launch\lead.bat`。失敗時視窗會 `pause` 等按鍵，好讓你看錯誤；從腳本或別的 shell 呼叫時改用 `python 20_shared\10_agents\claude-code\launch\launch.py lead`，不會停住。
@@ -86,15 +83,16 @@ chiyulo-ai 下 3 包；fujie、fujie-skeleton 各自單獨能用，本包要疊�
 ## 測試
 本包的測試要先疊進 fujie（選配安裝第 3 步），再在 fujie 根跑第 4 步的 `run_tests.py`。只 clone 本包、在本包根直接跑 pytest，會因缺主包的檔大量失敗，不代表壞掉。
 
-實測（2026-12-06，乾淨 clone：fujie `806677a` 疊本包 `294619c`，Windows 11、Python 3.14）：
-- `settings.py index --apply`：38 張子表；`settings.py check`：OK，308 筆。
-- `check.py`：51 項 OK 48、WARN 2、FAIL 0、SKIP 1（fujie 單獨：OK 48、WARN 0、FAIL 0、SKIP 3）。
-- `run_tests.py`：過 30、不過 0、略過 1（627s）。前一版組合第 1 次跑曾不過 1 組，哪組與原因未查，重跑未重現。略過的是 `components/ui/tests/mic.test.mjs`（要 Edge headless）；`page-shot` 沒裝 Playwright 時實截各項 SKIP，整組算過。
-- 第 5 步乾跑未在這次實測中執行。
+實測（日期、fujie 與本包的 commit、環境：待 v1.0.0 發布前實跑填入）：
+- `settings.py index --apply`、`settings.py check`：（待填）
+- `check.py`：（待填）
+- `run_tests.py`：（待填）
+- 第 5 步乾跑：（待填）
 
 ## 已知限制
 - 只支援 Windows（PowerShell 7、robocopy、`.bat`）。macOS、Linux 只用共用包，照共用包的 [`PORTING.md`](https://github.com/chiyulo-ai/fujie/blob/main/PORTING.md) 與 [「用別家 AI」](https://github.com/chiyulo-ai/fujie/blob/main/docs/REFERENCE.md#用別家-ai-other-vendors)（`docs/REFERENCE.md`）自己接啟動器。
 - `launch/launch.sh` 只是轉呼叫 `launch.py` 的 1 行殼，留給自己移植的人當起點（工具邏輯都寫在 Python，`.ps1`、`.sh` 只當啟動殼）；沒在 macOS、Linux 測過，不算支援。
+- hooks（含 `pay_guard.py` 的第 2 層守門）只掛在啟動器帶入的角色設定檔；不經啟動器直接開 `claude`，只有 `.claude/settings.json` 的 deny（第 1 層），沒有 pay_guard、收工閘門與寫卡提醒。
 - 第 5 步乾跑、第 6 步開 lead 沒在乾淨 clone 上自動驗證；`launch/tests/` 只測單元。第 1 次照做時，先跑第 5 步看印出的指令，再開 lead。
 - 角色設定檔（`launch/settings/*.settings.json`）只擋付費網域的 WebFetch，其餘網域可讀；規章權限表的 Rule of Two 欄只記錄不擋。點名公司區或個人區的卡，不要同時要它讀外部網頁。
 
