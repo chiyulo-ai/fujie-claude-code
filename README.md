@@ -80,7 +80,7 @@ chiyulo-ai 下 3 包；fujie、fujie-skeleton 各自單獨能用，本包要疊�
    git add -A
    git commit -m "chore: 疊入 fujie-claude-code"
    ```
-5. 試跑啟動器（只印指令，不開視窗）：`python 20_shared\10_agents\claude-code\launch\launch.py lead --dry-run`
+5. 試跑啟動器（只印指令，不開視窗）：`python 20_shared/10_agents/claude-code/launch/launch.py lead --dry-run`
 6. 開 lead：雙擊 `20_shared\10_agents\claude-code\launch\lead.bat`。失敗時視窗會 `pause` 等按鍵，好讓你看錯誤；從腳本或別的 shell 呼叫時改用 `python 20_shared\10_agents\claude-code\launch\launch.py lead`，不會停住。
 
 ## 測試
