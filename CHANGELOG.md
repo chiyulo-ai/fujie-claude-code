@@ -14,6 +14,7 @@ One section per release, newest first. Each has: changes, migration steps, known
 - 新增 `CHANGELOG.md`（本檔）。原因：每個大改動要記原因與變更紀錄；本包原本沒有變更紀錄。
 - 新增 `.gitignore`（`__pycache__/`、`*.pyc`、`.pytest_cache/`）。原因：跑過測試後工作區留下未追蹤的 `__pycache__/`，容易誤提交。
 - `README.md` 加「方案一覽」3 包表。原因：3 包定案全列，讀者從任一包都看得到另外 2 包。
+- `README.md`「測試」段記疊裝實測數字：乾淨 clone 疊進 fujie 後跑選配安裝第 4 步 4 條指令的結果。原因：只看本包單跑的數字判不出好壞，讀者照做的路徑原本沒在乾淨 clone 驗過。
 - `CHANGELOG.md` 原因欄去掉日期時刻與引述，改寫成通用原因。原因：公開包不留維護者私人對話紀錄。
 - `README.md` 加「測試」段：測試要先疊進 fujie 再跑；`20_shared/30_tools/cli/watch/README.md` 的 pytest 指令同樣註明。原因：只在本包根跑 pytest 會因缺主包檔大量失敗，讀者會以為壞掉。
 - `README.md` 選配安裝第 3 步列出要複製的 3 個夾，註明會覆蓋同名檔（含 `.claude\settings.json`）。原因：原文沒有覆蓋提醒。

@@ -81,6 +81,12 @@ chiyulo-ai 下 3 包；fujie、fujie-skeleton 各自單獨能用，本包要疊�
 ## 測試
 本包的測試要先疊進 fujie（選配安裝第 3 步），再在 fujie 根跑第 4 步的 `run_tests.py`。只 clone 本包、在本包根直接跑 pytest，會因缺主包的檔大量失敗，不代表壞掉。
 
+實測（2026-12-06，乾淨 clone：fujie `c76bd13` 疊本包 `e96d13d`，Windows 11、Python 3.14）：
+- `settings.py index --apply`：38 張子表；`settings.py check`：OK，308 筆。
+- `check.py`：51 項 OK 42、WARN 8、FAIL 0、SKIP 1（fujie 單獨：OK 38、WARN 10、FAIL 0、SKIP 3）。
+- `run_tests.py`：過 29、不過 1、略過 1（437s）。不過的是 `page-shot/tests/Save-PageShot.test.ps1`（沒裝 Playwright），略過的是 `components/ui/tests/mic.test.mjs`（要 Edge headless）；fujie 單獨跑也是這 2 項。
+- 第 5 步乾跑未在這次實測中執行。
+
 ## 已知限制
 - 只支援 Windows（PowerShell 7、robocopy、`.bat`）。macOS、Linux 只用共用包，照共用包的 [`PORTING.md`](https://github.com/chiyulo-ai/fujie/blob/main/PORTING.md) 與 [「用別家 AI」](https://github.com/chiyulo-ai/fujie/blob/main/docs/REFERENCE.md#用別家-ai-other-vendors)（`docs/REFERENCE.md`）自己接啟動器。
 - `launch/launch.sh` 只是轉呼叫 `launch.py` 的 1 行殼，留給自己移植的人當起點（工具邏輯都寫在 Python，`.ps1`、`.sh` 只當啟動殼）；沒在 macOS、Linux 測過，不算支援。
