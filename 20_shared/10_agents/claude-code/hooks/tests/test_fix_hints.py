@@ -1,60 +1,77 @@
 # W0950：擋下理由都附「改法：」1 行；pay_guard 在 guard 沒有 hint 時用 ID_HINTS，root_guard 附 HINT。
 import json
-import shutil
 from pathlib import Path
 
 import pytest
 
+import common
 from conftest import HOOKS, load, run_script
 
 m = load('pay_guard')
 rg = load('root_guard')
-REAL = Path(HOOKS).resolve().parents[3] / '10_rulebook' / 'denylist.json'
+PACK_ROOT = Path(HOOKS).resolve().parents[3]
+SHIPPED = PACK_ROOT / '10_rulebook' / 'denylist.json'           # read only, never copied into a fixture
+CHECK_CFG = PACK_ROOT / '20_shared' / '30_tools' / 'cli' / 'check' / 'config.json'
+
+OWN_HINT = '自帶的改法。'
+FIXTURE = {'reason': '已擋下。記進卡的 Open，改做下一項。', 'items': [
+    {'id': 'no-direct-delete', 'name': '直接刪除', 'scope': ['all'],
+     'guard': [{'tools': ['PowerShell'], 'regex': r'^\s*Remove-Item\b'}]},
+    {'id': 'push', 'name': '推送', 'scope': ['all'],
+     'guard': [{'tools': ['PowerShell'], 'regex': r'\bgit\s+push\b', 'hint': OWN_HINT}]},
+    {'id': 'zz-new', 'name': '新項', 'scope': ['all'],
+     'guard': [{'tools': ['PowerShell'], 'regex': r'^\s*zz-cmd\b'}]},
+]}
 
 
 @pytest.fixture
 def data(root):
-    shutil.copy(REAL, root / '10_rulebook' / 'denylist.json')
-    return json.loads(REAL.read_text(encoding='utf-8'))
+    (root / '10_rulebook' / 'denylist.json').write_text(json.dumps(FIXTURE, ensure_ascii=False), encoding='utf-8')
+    return FIXTURE
 
 
-def deny_reason(root, tool, ti, role='worker'):
-    env = {'AI_ROOT': str(root), 'AI_SESSION': 'worker-L0001', 'AI_ROLE': role}
-    code, out = run_script('pay_guard', {'hook_event_name': 'PreToolUse', 'tool_name': tool,
-                                         'tool_input': ti, 'cwd': str(root)}, env)
+def deny_reason(root, cmd):
+    env = {'AI_ROOT': str(root), 'AI_SESSION': 'worker-L0001', 'AI_ROLE': 'worker'}
+    code, out = run_script('pay_guard', {'hook_event_name': 'PreToolUse', 'tool_name': 'PowerShell',
+                                         'tool_input': {'command': cmd}, 'cwd': str(root)}, env)
     o = json.loads(out)['hookSpecificOutput']
     assert code == 0 and o['permissionDecision'] == 'deny'
     return o['permissionDecisionReason']
 
 
-def test_every_hintless_denylist_id_has_fallback(data):
-    for item in data['items']:
-        guards = item.get('guard', [])
-        if any(not g.get('hint') for g in guards):
+def all_hints():
+    return dict(m.ID_HINTS, DEFAULT_HINT=m.DEFAULT_HINT, ROOT_HINT=rg.HINT)
+
+
+def test_every_hintless_shipped_id_has_fallback():
+    shipped = json.loads(SHIPPED.read_text(encoding='utf-8'))
+    for item in shipped['items']:
+        if any(not g.get('hint') for g in item.get('guard', [])):
             assert item['id'] in m.ID_HINTS, item['id']
-    for hint in list(m.ID_HINTS.values()) + [m.DEFAULT_HINT, rg.HINT]:
-        assert hint.strip() and '\n' not in hint
+    for k, hint in all_hints().items():
+        assert hint.strip() and '\n' not in hint, k
 
 
-def test_hintless_guard_gets_fix_line(root, data):
-    reason = deny_reason(root, 'PowerShell', {'command': 'Remove-Item x.txt'})
-    assert reason.count('改法：') == 1 and m.ID_HINTS['no-direct-delete'] in reason
+def test_hints_have_no_banned_words():
+    words = set(json.loads(CHECK_CFG.read_text(encoding='utf-8'))['banned_words'])
+    words |= set(common.setting_first(common.paths(PACK_ROOT), ['common.reply.banned_words'], []) or [])
+    assert words
+    hits = {k: [w for w in words if w in h] for k, h in all_hints().items()}
+    assert not {k: v for k, v in hits.items() if v}
+
+
+def test_hintless_guard_gets_id_hint(root, data):
+    reason = deny_reason(root, 'Remove-Item x.txt')
+    assert reason.count('改法：') == 1 and reason.endswith('改法：' + m.ID_HINTS['no-direct-delete'])
 
 
 def test_guard_with_own_hint_not_doubled(root, data):
-    item = next(i for i in data['items'] if any(g.get('hint') for g in i.get('guard', [])))
-    g = next(g for g in item['guard'] if g.get('hint'))
-    assert '改法：' + m.ID_HINTS.get(item['id'], m.DEFAULT_HINT) not in g['hint']
+    reason = deny_reason(root, 'git push origin main')
+    assert OWN_HINT in reason and '改法：' not in reason
 
 
-def test_unknown_id_uses_default(root, monkeypatch):
-    monkeypatch.setattr(m, 'check', lambda pp, data, p, role: ({'id': 'zz-new', 'name': 'n'}, {}))
-    (root / '10_rulebook' / 'denylist.json').write_text(json.dumps({'items': [{'id': 'zz-new'}]}), encoding='utf-8')
-    out = []
-    monkeypatch.setattr(m.common, 'emit', out.append)
-    monkeypatch.setenv('AI_ROOT', str(root))
-    m.main({'tool_name': 'Bash', 'tool_input': {'command': 'x'}, 'cwd': str(root)})
-    assert out and out[0]['hookSpecificOutput']['permissionDecisionReason'].endswith('改法：' + m.DEFAULT_HINT)
+def test_unknown_id_uses_default(root, data):
+    assert deny_reason(root, 'zz-cmd now').endswith('改法：' + m.DEFAULT_HINT)
 
 
 def test_root_guard_reason_has_fix_line(root):
