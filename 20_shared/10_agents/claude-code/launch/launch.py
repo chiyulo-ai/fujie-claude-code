@@ -427,12 +427,22 @@ def strip_bare_hooks(settings):
     return sorted(set(removed))
 
 
+def root_anchor(posix_root):
+    """Permission-rule absolute form of a POSIX-style root: C:/AI -> //c/AI, /home/u/AI -> //home/u/AI."""
+    if re.match(r'^[A-Za-z]:/', posix_root):
+        return '//' + posix_root[0].lower() + posix_root[2:]
+    return '/' + posix_root
+
+
 def resolve_settings(pp, role, warn):
-    """Role settings with ${CLAUDE_PROJECT_DIR} replaced by the absolute root and python replaced by this interpreter."""
+    """Role settings with ${CLAUDE_PROJECT_DIR} replaced by the absolute root, ${AI_ROOT_ANCHOR} by the root in
+    permission-rule form (a single leading / in a --settings file anchors at that file's folder), and python replaced
+    by this interpreter."""
     src = HERE / 'settings' / (role + '.settings.json')
     data = json.loads(src.read_text(encoding='utf-8-sig'))
     root = pp.root.as_posix()
     exe = sys.executable
+    anchor = root_anchor(root)
 
     def walk(o):
         if isinstance(o, dict):
@@ -442,7 +452,7 @@ def resolve_settings(pp, role, warn):
         if isinstance(o, list):
             return [walk(v) for v in o]
         if isinstance(o, str):
-            return o.replace('${CLAUDE_PROJECT_DIR}', root)
+            return o.replace('${CLAUDE_PROJECT_DIR}', root).replace('${AI_ROOT_ANCHOR}', anchor)
         return o
     data = walk(data)
     sl = data.get('statusLine')
