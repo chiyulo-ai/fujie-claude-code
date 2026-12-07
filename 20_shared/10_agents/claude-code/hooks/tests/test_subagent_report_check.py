@@ -8,7 +8,7 @@ import subprocess
 import sys
 
 HOOK = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'subagent_report_check.py'))
-FIRST = r'^\d{2}:\d{2} (?:[LX]\d{4} )?(?:done|partial|blocked|failed|unknown)(?:：|: ?)\S'
+FIRST = r'^\d{2}:\d{2} (?:[LXWSM]\d{4} )?(?:done|partial|blocked|failed|unknown)(?:：|: ?)\S'
 
 
 def make_root(tmp_path, max_lines=None, config=True):
