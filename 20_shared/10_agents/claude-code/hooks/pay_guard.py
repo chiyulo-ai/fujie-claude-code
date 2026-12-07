@@ -20,6 +20,34 @@ GRANT_HOURS = 24
 # the batch grant. Line: 'YYYY-MM-DD HH:mm 使用者同意：改 <repo path>', valid GRANT_HOURS unless it gives 至 <end>.
 NAMED_GRANT_IDS = ('project-exceptions-edit',)
 NAMED_GRANT_LABELS = ('使用者同意', '使用者授權', 'user approved', 'user grant')
+HINT_MARK = '改法：'
+# Fallback fix line per denylist id, used only when the matched guard has no `hint` of its own (W0950).
+# The denylist lives in the core pack; move these into its guards' `hint` when that file is next edited.
+ID_HINTS = {
+    'identity-read': '不讀機密本體；要用金鑰只寫路徑，看同名 *.label.md 取用途。',
+    'unc-path': '改用本機磁碟路徑；要用的檔先由使用者複製進 repo。',
+    'no-direct-delete': '改用 `python 20_shared/30_tools/cli/safe-delete/safe_delete.py <路徑> --reason <一句> --apply` 搬進垃圾夾。',
+    'push': '只做本地 commit；要推送記進 Open，由 lead 問使用者當次同意。',
+    'push-git': '只做本地 commit；要推送記進 Open，由 lead 問使用者當次同意。',
+    'push-git-c': '只做本地 commit；要推送記進 Open，由 lead 問使用者當次同意。',
+    'upload-send': '不送外部；要送記進 Open，由 lead 問使用者當次同意。',
+    'schedule-deny': '不建排程；要建記進 Open，由 lead 問使用者當次同意。',
+    'paid-guard': '改用免費做法；要付費記進 Open，由 lead 問使用者當次同意。',
+    'no-print-mode': '不用 claude -p；要開 session 由 lead 用 launch.py。',
+    'fast-mode': '不開 fast mode，用一般模式。',
+    'no-skip-hooks': '拿掉 --no-verify 等跳過參數，修好提交前檢查的 FAIL 再提交。',
+    'autoload-files': '內容併進規章或角色檔，夾內不放自動載入檔。',
+    'raw-readonly': '原始資料不改；複製到 20_shared/20_work/scratch/ 再處理。',
+    'outside-root-write': '改寫進 repo 內；暫存放 20_shared/20_work/scratch/。',
+    'protected-shell-write': '改用 Edit、Write 工具，或該工具自己的 --apply。',
+    'subagent': '本角色不開子代理；自己做，或記進 Open 請 lead 派工。',
+    'commit': '本角色不 commit；改動留在工作區，回報 lead。',
+    'reviewer-write': '只寫審查結果檔 20_shared/20_work/cards/reviews/<卡號>.md。',
+    'no-prompt-tools': '不用選項框、plan mode；問題寫進卡的 Open。',
+    'notify-schedule-tools': '不用通知與排程工具；回覆裡留 1 行即可。',
+    'unused-tools': '改用本角色可用的工具，或派 worker 做。',
+}
+DEFAULT_HINT = '換合規做法（au-07），不改名、不換參數重試同一動作。'
 NAMED_GRANT_HINT = 'lead 卡 Decisions 記 1 行「YYYY-MM-DD HH:mm 使用者同意：改 <檔的完整相對路徑>」，%d 小時內有效。' % GRANT_HOURS
 # Project exceptions (au-05): in-force check lives in the denylist tool; the hook only matches command and folder.
 HOOK_ROOT = Path(__file__).resolve().parents[4]
@@ -1146,7 +1174,8 @@ def main(p):
         # a missing, empty or broken denylist still denies red lines via FALLBACK_RES
         gid = fail_closed_hit(p, role_name)
         if gid:
-            deny('已擋下（denylist.json 讀不到，紅線類 %s 改為擋下）。記進卡的 Open，改做下一項。' % gid)
+            deny('已擋下（denylist.json 讀不到，紅線類 %s 改為擋下）。記進卡的 Open，改做下一項。%s%s'
+                 % (gid, HINT_MARK, ID_HINTS.get(gid, DEFAULT_HINT)))
             return
         hit = None
     else:
@@ -1156,6 +1185,8 @@ def main(p):
         reason = '已擋下（%s：%s）。記進卡的 Open，改做下一項。' % (item.get('id'), item.get('name', ''))
         if g.get('hint'):
             reason += g['hint']
+        else:
+            reason += HINT_MARK + ID_HINTS.get(item.get('id'), DEFAULT_HINT)
         if item.get('id') in NAMED_GRANT_IDS:
             reason += NAMED_GRANT_HINT
         source = 'pay_guard:' + str(item.get('id'))
@@ -1170,7 +1201,7 @@ def main(p):
         top = None
     if top:
         common.log_blocked(pp, session, 'root_guard', p.get('tool_name'), '根目錄白名單', detail_of(p))
-        deny(root_guard.REASON + str(top) + '。' + (data.get('reason') or DEFAULT_REASON))
+        deny(root_guard.REASON + str(top) + '。' + (data.get('reason') or DEFAULT_REASON) + root_guard.HINT)
         return
     try:
         import report_route

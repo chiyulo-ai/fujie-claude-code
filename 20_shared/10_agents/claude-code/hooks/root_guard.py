@@ -33,6 +33,7 @@ VAR_CHARS = re.compile(r'[$%`]')
 GLOB_CHARS = re.compile(r'[*?]')
 HERE_STR = re.compile(r'@\'\r?\n.*?\r?\n\'@|@"\r?\n.*?\r?\n"@', re.S)
 REASON = '根目錄只收白名單（%s）；頂層項不得刪、搬、改名：' % '、'.join(sorted(ALLOW))
+HINT = '改法：新檔放進白名單內的夾（暫存放 20_shared/20_work/scratch/），頂層項不刪、不搬、不改名。'
 
 
 def segments(cmd):
@@ -219,7 +220,7 @@ def main():
     hit = decide(p, root)
     if hit:
         out = {'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny',
-                                      'permissionDecisionReason': REASON + str(hit)}}
+                                      'permissionDecisionReason': REASON + str(hit) + '。' + HINT}}
         sys.stdout.buffer.write(json.dumps(out, ensure_ascii=False).encode('utf-8'))
 
 
