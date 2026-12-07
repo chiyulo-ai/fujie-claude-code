@@ -191,6 +191,16 @@ def test_rule5_waiting_expired_falls_through_to_9(root):
     assert block and rule == '9' and '過期' in reason
 
 
+def test_rule5_waiting_expired_hints_blocked_command(root):
+    # S-25: expired until prints the turn-blocked command, the card file is left as is
+    card = make_card(root, waiting='等 worker 回報｜until: 2026-11-22T02:00')
+    before = card.read_bytes()
+    block, rule, reason, _ = run(root)
+    assert block and 'WARN' in reason and '--status blocked --apply' in reason
+    assert '20_shared/30_tools/cli/card/card.py set ' in reason
+    assert card.read_bytes() == before
+
+
 def test_rule5_waiting_without_deadline_does_not_count(root):
     make_card(root, waiting='等 worker 回報')
     block, rule, reason, _ = run(root)

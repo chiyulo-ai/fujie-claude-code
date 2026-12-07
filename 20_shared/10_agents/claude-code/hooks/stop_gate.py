@@ -131,6 +131,17 @@ def background_running(payload):
     return ''
 
 
+WAIT_EXPIRED = 'Waiting 已過期'
+
+
+def expired_hint(pp, card):
+    """S-25: an expired `until:` gets the command to turn blocked; the hook never edits the card itself."""
+    cid = common.safe_name(common.card_field(card, 'id')) or card['path'].stem
+    tool = rel_root(pp, pp.cli / 'card' / 'card.py')
+    return ('；WARN 等不到就轉 blocked（不自動改檔）：`python %s set %s --status blocked --apply`，'
+            '等什麼與原因寫進 Open') % (tool, cid)
+
+
 def waiting_ok(pp, card, payload, ref, session):
     """Rule 5: Waiting names what and until when, not expired, and the thing waited for still exists."""
     bg = background_running(payload)
@@ -143,7 +154,7 @@ def waiting_ok(pp, card, payload, ref, session):
     if not until:
         return False, 'Waiting 沒寫 until: 時刻'
     if until <= ref:
-        return False, 'Waiting 已過期（until: %s）' % common.iso(until)
+        return False, WAIT_EXPIRED + '（until: %s）' % common.iso(until)
     named = []
     if pp.sessions.is_dir():
         hay = text + '\n' + (card['state'].get('running') or '')
@@ -408,6 +419,8 @@ def decide(pp, payload, session, role, ref=None):
             return True, '5p', ('條件已成立：%s 已存在。接著做卡 %s 等這個條件的項，'
                                 '做完改 Waiting 或 Must 的狀態。') % ('、'.join(hits), shown), upd
     ok, why = waiting_ok(pp, card, payload, ref, session)
+    if why.startswith(WAIT_EXPIRED):
+        why += expired_hint(pp, card)
     items = common.next_items(card)
     running = running_status(pp, card) if items and status in ('doing', 'blocked') else {}
     kinds = [item_kind(x, running) for x in items]
