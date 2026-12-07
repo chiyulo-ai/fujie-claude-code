@@ -387,6 +387,22 @@
       ],
       "source": "新夾現況",
       "note": "不載夾內 hook"
+    },
+    {
+      "id": "claude-code.launch.title_max_width",
+      "name": "Window title max display width",
+      "kind": "value",
+      "value": 40,
+      "status": "applied",
+      "implements": "",
+      "where": [
+        {
+          "at": "20_shared/10_agents/claude-code/launch/launch.py",
+          "verify": "setting_int('claude-code.launch.title_max_width', 40)；夾在 20–120"
+        }
+      ],
+      "source": "維護者 2026-12-07（標題過長且重複）",
+      "note": "視窗標題＝<session 名>｜<卡 title 去角色字首>；全形字算 2，其餘算 1；超過就截、補 …"
     }
   ]
 }

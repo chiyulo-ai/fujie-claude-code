@@ -61,4 +61,4 @@ def test_main_sends_only_for_new_reviewer(root, monkeypatch, argv, sent):
     monkeypatch.setattr(mod, 'wait_receipt', lambda *a, **k: {'pid': 7, 'exited_at': ''})
     monkeypatch.setattr(mod, 'send_review', lambda pp, c, s: calls.append(s))
     assert mod.main(argv + ['--mode', 'console', '--no-remote']) == 0
-    assert calls == (['reviewer-L0002'] if sent else [])
+    assert calls == (['rv-L0002'] if sent else [])

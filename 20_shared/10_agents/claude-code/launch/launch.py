@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import sys
 import time
+import unicodedata
 import uuid
 from datetime import timedelta
 from pathlib import Path
@@ -20,9 +21,13 @@ ROLES = ('lead', 'sub-lead', 'worker', 'reviewer', 'baseline')
 DEFAULT_WORKER_TYPE = 'builder'  # worker without --type (lead decision 2026-11-22, W09 #2)
 NO_OWNER_ROLES = ('reviewer', 'baseline')
 # Session name formats, the only table of them (C5 2026-12-02; ro-04 points here). {cid}: card id, or MMDD-HHMM
-# without a card; {short}: card short name without lead-. baseline is free-form.
-NAME_FORMATS = {'lead': r'lead\d*', 'sub-lead': r'sub-lead-{short}(-\d+)?',
-                'worker': r'{wtype}-{cid}(-\d+)?', 'reviewer': r'reviewer-{cid}(-\d+)?'}
+# without a card. sub-lead and reviewer use a 2-letter tag (window title width). baseline is free-form.
+NAME_FORMATS = {'lead': r'lead\d*', 'sub-lead': r'sl-{cid}(-\d+)?',
+                'worker': r'{wtype}-{cid}(-\d+)?', 'reviewer': r'rv-{cid}(-\d+)?'}
+NAME_TAGS = {'sub-lead': 'sl', 'reviewer': 'rv'}
+TITLE_WIDTH_DEFAULT = 40
+# A leading lowercase role word plus colon ('sub-lead：', 'steward:') repeats the session name.
+ROLE_PREFIX = re.compile(r'^[a-z][a-z-]*\s*[：:]\s*')
 REMOTE_ROLES = ('lead', 'sub-lead', 'worker', 'reviewer')   # Remote Control on by default; baseline off
 REVIEW_DIR = '20_shared/20_work/cards/reviews'   # review result file: <REVIEW_DIR>/<card id>.md (wf-10); '/' works on every OS (co-19)
 DEFAULT_TIER = {'lead': 'strong/high', 'sub-lead': 'strong/medium', 'worker': 'strong/medium',
@@ -307,21 +312,13 @@ def used_lead_numbers(pp):
     return nums
 
 
-def scope_short(card):
-    """Card short name without lead- (sub-lead names, maintainer 2026-11-27)."""
-    short = common.card_short(card['path']) if card else ''
-    return short[5:] if short.startswith('lead-') else short
-
-
 def check_name(role, wtype, card, name, warn):
     """--name against NAME_FORMATS (C5: WARN only for now). Returns True when it fits."""
     fmt = NAME_FORMATS.get(role)
     if not fmt:
         return True
     cid = common.card_id(card['path'], card['meta']) if card else ''
-    short = scope_short(card)
-    pat = fmt.format(wtype=re.escape(wtype or role), cid=re.escape(cid) if cid else r'\d{4}-\d{4}',
-                     short=re.escape(short) if short else r'[\w.-]+')
+    pat = fmt.format(wtype=re.escape(wtype or role), cid=re.escape(cid) if cid else r'\d{4}-\d{4}')
     if re.fullmatch(pat, name):
         return True
     warn('--name %s 不合 %s 的格式（%s；表在 launch.py NAME_FORMATS）' % (name, role, pat))
@@ -349,12 +346,9 @@ def pick_name(pp, role, wtype, card, given, resume):
         used.discard(None)
         top = max(used) if used else 0
         return 'lead%d' % (max(top, 1) if resume else top + 1)
-    elif role == 'sub-lead':
-        short = scope_short(card)
-        base = 'sub-lead-' + (short or time.strftime('%m%d-%H%M'))
     else:
         cid = common.card_id(card['path'], card['meta']) if card else ''
-        base = '%s-%s' % (wtype or role, cid or time.strftime('%m%d-%H%M'))
+        base = '%s-%s' % (NAME_TAGS.get(role) or wtype or role, cid or time.strftime('%m%d-%H%M'))
     base = common.safe_name(base)
     if resume:
         return base
@@ -704,14 +698,36 @@ def quiet_startupinfo():
     return si
 
 
-def display_name(role, session, card, given=None):
+def text_width(s):
+    """Display width: East Asian wide and fullwidth chars count 2, the rest 1."""
+    return sum(2 if unicodedata.east_asian_width(ch) in ('W', 'F') else 1 for ch in s)
+
+
+def fit_width(s, width):
+    """s cut so its display width is at most width; a cut ends with '…' (width 1)."""
+    if text_width(s) <= width:
+        return s
+    out, used = '', 0
+    for ch in s:
+        w = text_width(ch)
+        if used + w > width - 1:
+            break
+        out, used = out + ch, used + w
+    return out + '…' if width >= 1 else ''
+
+
+def display_name(role, session, card, given=None, width=TITLE_WIDTH_DEFAULT):
     """The one display string: window title and Remote Control name. --title wins;
-    lead = session name; others = session｜first 20 chars of the card title.
-    wt.exe treats ';' as a command separator, so it is replaced. --name stays the session name."""
+    every role = session｜card title without its leading role word, the whole cut to `width` display columns;
+    no card = session name. wt.exe treats ';' as a command separator, so it is replaced. --name stays the session name."""
     t = given or ''
     if not t:
-        ct = common.card_field(card, 'title') if card and role != 'lead' else ''
-        t = '%s｜%s' % (session, str(ct)[:20]) if ct else session
+        ct = ROLE_PREFIX.sub('', str(common.card_field(card, 'title') or '').strip(), count=1).strip() if card else ''
+        if ct.lower() in (role, session.lower()):
+            ct = ''  # a card titled just 'lead' adds nothing
+        t = '%s｜%s' % (session, ct) if ct else session
+        if ct and text_width(session) + text_width('｜') < width:
+            t = fit_width(t, width)
     return t.replace(';', ' ')
 
 
@@ -855,7 +871,7 @@ def main(argv=None):
     ap.add_argument('--no-remote', action='store_true', help='強制不開 Remote Control')
     ap.add_argument('--mode', default='auto', choices=('auto', 'wt', 'console', 'tmux', 'here'))
     ap.add_argument('--show', action='store_true', help='視窗照常顯示並取得前景（使用者自己開的才用）；預設最小化、不搶前景')
-    ap.add_argument('--title', help='視窗標題（預設：lead＝session 名；其餘＝<session 名>｜<卡 title 前 20 字>）')
+    ap.add_argument('--title', help='視窗標題（預設：<session 名>｜<卡 title 去角色字首>，總顯示寬度截到設定 claude-code.launch.title_max_width；沒卡＝session 名）')
     ap.add_argument('--billing', default='subscription', choices=('subscription', 'api'),
                     help='api：本 session 改用 API 金鑰計費（apiKeyHelper，自動不開 Remote Control）；不帶＝訂閱，重開時不沿用')
     ap.add_argument('--force-owner', action='store_true', help='卡的 owner 是別的 session 且還在跑時照開（同一張卡會有 2 個 session）')
@@ -886,7 +902,8 @@ def main(argv=None):
     for w in warns:
         say('WARN', w)
     session, bres = p['session'], p['bres']
-    title = display_name(p['role'], session, p['card'], a.title)
+    width = min(max(common.setting_int(pp, 'claude-code.launch.title_max_width', TITLE_WIDTH_DEFAULT), 20), 120)
+    title = display_name(p['role'], session, p['card'], a.title, width)
     bundle_path = pp.bundles / (session + '.md')
     settings_path = pp.launch / (session + '.settings.json')
     if not bres['ok']:

@@ -143,6 +143,16 @@ def test_sub_lead_resolved_by_card_name_without_launch_record(leads):
     assert rr.reroute(send('sub-lead-games'), common.paths(leads), 'worker')['to'] == 'sub-lead-games-2'
 
 
+def test_short_sub_lead_name_resolved_by_card_id(leads):
+    # launch.py names sub-leads sl-<card id>[-n]; old sub-lead-<scope> names keep working (above)
+    make_card(leads, 'L0400_lead-games.md', kind='lead', owner='sl-L0400-2', previous='sl-L0400')
+    p = common.paths(leads)
+    assert rr.reroute(send('sl-L0400'), p, 'worker')['to'] == 'sl-L0400-2'
+    assert rr.reroute(send('SL-l0400 [x9]'), p, 'worker')['to'] == 'sl-L0400-2'
+    assert rr.decide(send('sl-L0400-2'), p, 'worker') is None
+    assert rr.decide(send('sl-L0499'), p, 'worker') is None  # no such card: goes as addressed
+
+
 def test_unknown_sub_lead_or_empty_owner_passes(leads):
     # No sub-lead card to read: nothing to compare, so the message goes as addressed (council made only the
     # lead fail closed).

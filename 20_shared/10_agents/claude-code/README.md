@@ -39,12 +39,12 @@ python 20_shared\10_agents\claude-code\launch\launch.py <角色> [--card <路徑
 - 開 worker：`launch/worker.bat <卡號>`，或 `python …/launch.py worker --card <卡號> --type builder`。
 - `--dry-run`：只印根、名稱、等級、設定檔、開場包字數、環境變數、完整指令。不寫檔、不開視窗。
   - 另查 3 項：`claude` CLI 在 PATH（或 `AI_CLAUDE_BIN`）、角色設定檔裡 hook 與狀態列指到的 `.py` 都在、根的 `.claude/settings.json` 在且是合法 JSON。缺項印 `FAIL` 與修法，結束碼 1；全過印 `OK`，結束碼 0。
-- 視窗標題（wt 模式）：lead＝session 名；worker、reviewer、sub-lead＝`<session 名>｜<卡 title 前 20 字>`；`--title` 覆寫；`;` 換成空白（wt.exe 的指令分隔字元）。`--dry-run` 印 `title=`。
+- 視窗標題（wt 模式）：各角色＝`<session 名>｜<卡 title 去開頭角色字首（如 `sub-lead：`）>`，總顯示寬度截到設定 `claude-code.launch.title_max_width`（預設 40；中日韓等全形字算 2），截斷處補 `…`；沒卡或卡 title 只是角色名＝session 名；`--title` 覆寫；`;` 換成空白（wt.exe 的指令分隔字元）。`--dry-run` 印 `title=`。
 - 啟動器做的事：
   1. 找根：從自己的位置往上，找同時有 `10_rulebook` 與 `20_shared` 的夾。
   2. 卡：路徑或卡號；卡的 `owner` 是空的就填 session 名並在 Log 記 1 行（reviewer、baseline 不填）。
   3. 等級：卡的 `tier`（lead 不看卡）→ 角色檔的 `tier` → 設定 `common.models.role_tiers` → 內建。型號讀設定 `claude-code.models.<等級>`；讀不到用內建別名並警告。
-  4. session 名：給了就照用；沒給：lead＝`lead`，sub-lead＝`sub-lead-<卡短名去掉開頭 lead->`，其餘＝`<型或角色>-<卡號>`；名字用過就加 `-2`、`-3`。
+  4. session 名：給了就照用；沒給：lead＝`lead`，sub-lead＝`sl-<卡號>`，reviewer＝`rv-<卡號>`，其餘＝`<型>-<卡號>`（舊式 `sub-lead-<範圍>`、`reviewer-<卡號>` 回報改道照認）；名字用過就加 `-2`、`-3`。
   5. 開場包：`cli/bundle/bundle.py` 組到 `usage/bundles/<名>.md`；超過上限就不開（`--resume` 時沿用上次的）。另組 `bundles/baseline.md` 給子代理。
   6. 設定檔：把角色設定檔的 `${CLAUDE_PROJECT_DIR}` 換成根的絕對路徑、`python` 換成目前的直譯器、保險絲照設定 `common.session.compact_fuse`，寫到 `usage/launch/<名>.settings.json`。
   7. 指令：`claude --append-system-prompt-file <開場包> --settings <設定檔> --model <型號> --effort <effort> --permission-mode auto --name <名> [--remote-control <名>] [--resume <id>] "<首句>"`。不用 `-p`。
