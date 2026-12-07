@@ -3,7 +3,7 @@ import json
 import os
 import shutil
 import time
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -162,8 +162,13 @@ def write_limits(root, value):
 
 def test_default_load_limits_each_item():
     # te-06: the fallback must match the settings entry claude-code.hooks.load_limits
-    assert m.DEFAULT_LOAD_LIMITS == {'cpu_pct': 85, 'mem_free_pct': 15, 'sessions': 12}
+    assert m.DEFAULT_LOAD_LIMITS == {'cpu_pct': 85, 'mem_free_pct': 15, 'sessions': 12,
+                                     'cpu_pct_battery': 30, 'battery_unplug_seconds': 120, 'battery_charge_w_min': 40,
+                                     'battery_charge_skip_pct': 80}
     assert m.CPU_SAMPLE_SECONDS == 0.1
+    # fallback for machines.laptop.battery_floor and the battery_watch state file it shares
+    assert m.BATTERY_FLOOR_KEY == 'machines.laptop.battery_floor' and m.DEFAULT_BATTERY_FLOOR == 20
+    assert m.BATTERY_STATE == ('battery', 'state.json') and m.BATTERY_STATE_MAX_AGE == 180
 
 
 def test_load_text_normal():
@@ -202,7 +207,8 @@ def test_failed_reads_leave_parts_out(root, monkeypatch):
     monkeypatch.setattr(m, '_cpu_times', boom)
     monkeypatch.setattr(m, 'memory_free', boom)
     monkeypatch.setattr(m, '_processes', boom)
-    assert m.read_load() == {'cpu': None, 'mem': None, 'sessions': None}
+    monkeypatch.setattr(m, '_power_status', boom)
+    assert m.read_load() == {'cpu': None, 'mem': None, 'sessions': None, 'power': None}
     assert m.line(common.paths(root), NOW) == '現在 2026-11-22（日）03:10｜額度未知'
     monkeypatch.setattr(m, '_cpu_times', lambda: None)
     assert m.cpu_percent(0) is None
@@ -227,10 +233,85 @@ def test_over_limit_hint(load, want):
 def test_limits_come_from_settings(root):
     write_limits(root, {'cpu_pct': 20, 'mem_free_pct': 'bad', 'sessions': True})
     pp = common.paths(root)
-    assert m.load_limits(pp) == {'cpu_pct': 20, 'mem_free_pct': 15, 'sessions': 12}
+    assert m.load_limits(pp) == dict(m.DEFAULT_LOAD_LIMITS, cpu_pct=20, battery_floor=20)
     assert m.line(pp, NOW, load=LOAD).endswith('｜claude 10 個｜負載高（CPU）：先不開新 worker')
     write_limits(root, 'garbage')
-    assert m.load_limits(pp) == m.DEFAULT_LOAD_LIMITS
+    assert m.load_limits(pp) == dict(m.DEFAULT_LOAD_LIMITS, battery_floor=20)
+
+
+# ---------- battery ----------
+
+LIM = dict(m.DEFAULT_LOAD_LIMITS, battery_floor=20)
+
+
+def power(ac, pct=60, unplug=None, net=None):
+    return {'ac': ac, 'pct': pct, 'unplug': unplug, 'net': net}
+
+
+@pytest.mark.parametrize('p,want', [
+    (None, ''),
+    (power(1, net=60000), ''),               # plugged in, charging well
+    (power(1, net=0), ''),                   # full and idle
+    (power(1, net=None), ''),                # charge unknown counts as plugged in
+    (power(1, net=30000), '充電 30.0W'),
+    (power(1, net=39999), '充電 40.0W'),
+    (power(1, net=40000), ''),
+    (power(1, net=-2000), '充電 -2.0W'),      # plugged in yet draining
+    (power(0, unplug=60), ''),               # unplugged 1 min: not yet
+    (power(0, unplug=119.9), ''),
+    (power(0, unplug=120), '斷電 2 分'),
+    (power(0, unplug=180), '斷電 3 分'),
+    (power(0, unplug=None), '斷電'),          # length unknown counts as battery
+    # plugged in at battery_charge_skip_pct (80) % or more ignores the net charge
+    (power(1, 95, net=3500), ''),            # near full, charging slowly
+    (power(1, 80, net=3500), ''),
+    (power(1, 79, net=3500), '充電 3.5W'),
+    (power(1, 70, net=30000), '充電 30.0W'),
+    (power(1, None, net=30000), '充電 30.0W'),  # unknown % keeps the net rule
+    (power(0, 95, unplug=180), '斷電 3 分')])   # the skip is for plugged in only
+def test_on_battery(p, want):
+    assert m.on_battery(p, LIM) == want
+
+
+def test_charge_skip_pct_from_settings():
+    assert m.on_battery(power(1, 85, net=3500), dict(LIM, battery_charge_skip_pct=90)) == '充電 3.5W'
+
+
+def test_battery_lowers_cpu_limit_and_stops_at_floor():
+    load = {'cpu': 35, 'mem': None, 'sessions': None}
+    assert m.load_text(dict(load, power=power(0, 55, unplug=60)), LIM) == 'CPU 35%'
+    assert m.load_text(dict(load, power=power(0, 55, unplug=180)), LIM) == \
+        'CPU 35%｜用電池（斷電 3 分）55%｜負載高（CPU）：先不開新 worker'
+    assert m.load_text(dict(load, cpu=29, power=power(1, 70, net=30000)), LIM) == 'CPU 29%｜用電池（充電 30.0W）70%'
+    assert m.load_text(dict(load, power=power(1, 95, net=3500)), LIM) == 'CPU 35%'
+    assert m.load_text(dict(load, cpu=10, power=power(0, 20, unplug=300)), LIM) == \
+        'CPU 10%｜用電池（斷電 5 分）20%｜負載高（電量）：先不開新 worker'
+    assert m.load_text(dict(load, cpu=10, power=power(0, None, unplug=300)), LIM) == 'CPU 10%｜用電池（斷電 5 分）'
+
+
+def test_battery_floor_from_settings(root):
+    common.write_json(root / '10_rulebook' / '50_settings' / 'machines' / 'laptop.json',
+                      {'table': 'machines.laptop', 'entries': [{'id': m.BATTERY_FLOOR_KEY, 'value': 25}]})
+    assert m.load_limits(common.paths(root))['battery_floor'] == 25
+
+
+def test_event_age_reads_utc_and_ac_flag():
+    xml = ("<Event><System><TimeCreated SystemTime='2026-12-07T06:09:37.5760302Z'/></System><EventData>"
+           "<Data Name='AcOnline'>%s</Data></EventData></Event>")
+    at = datetime(2026, 12, 7, 6, 9, 37).replace(tzinfo=timezone.utc).timestamp()
+    assert m.event_age(xml % 'false', at + 150) == 150
+    assert m.event_age(xml % 'true', at + 150) is None
+    assert m.event_age('', at) is None
+
+
+def test_charge_mw_reads_fresh_plugged_sample(tmp_path):
+    p = tmp_path / 'state.json'
+    common.write_json(p, {'samples': [{'t': 1000, 'online': 1, 'pct': 90, 'net': 8616}]})
+    assert m.charge_mw(str(p), now=1100) == 8616
+    assert m.charge_mw(str(p), now=1000 + m.BATTERY_STATE_MAX_AGE + 1) is None
+    common.write_json(p, {'samples': [{'t': 1000, 'online': 0, 'pct': 90, 'net': -9000}]})
+    assert m.charge_mw(str(p), now=1100) is None
+    assert m.charge_mw(str(tmp_path / 'missing.json'), now=1100) is None
 
 
 # the lead's line carries the cc-update reminder; the due rule itself is tested with cc_update.py

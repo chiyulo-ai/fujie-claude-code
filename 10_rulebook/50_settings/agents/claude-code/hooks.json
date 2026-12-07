@@ -429,7 +429,11 @@
       "value": {
         "cpu_pct": 85,
         "mem_free_pct": 15,
-        "sessions": 12
+        "sessions": 12,
+        "cpu_pct_battery": 30,
+        "battery_unplug_seconds": 120,
+        "battery_charge_w_min": 40,
+        "battery_charge_skip_pct": 80
       },
       "status": "applied",
       "implements": "",
@@ -437,10 +441,14 @@
         {
           "at": "20_shared/10_agents/claude-code/hooks/turn_line.py",
           "verify": "load_limits() 讀本筆；讀不到或某鍵不是數字就用 DEFAULT_LOAD_LIMITS 的同名值"
+        },
+        {
+          "at": "20_shared/30_tools/cli/card/card_flow.py",
+          "verify": "dispatch_gate 讀 cpu_pct；battery_gate 讀 cpu_pct_battery、battery_unplug_seconds、battery_charge_w_min、battery_charge_skip_pct，缺鍵只 WARN 不看電池"
         }
       ],
-      "source": "內部卡",
-      "note": "CPU 使用率 ≥ cpu_pct、可用記憶體百分比 ≤ mem_free_pct、執行中的 claude session 數 ≥ sessions，任一成立，每回合那行加「負載高（…）：先不開新 worker」。CPU 取 100 ms 兩次取樣；session 數＝claude 執行檔的程序數，父程序也是 claude 的不算"
+      "source": "內部卡；電池鍵：維護者 2026-12-07",
+      "note": "CPU 使用率 ≥ cpu_pct、可用記憶體百分比 ≤ mem_free_pct、執行中的 claude session 數 ≥ sessions，任一成立，每回合那行加「負載高（…）：先不開新 worker」。CPU 取 100 ms 兩次取樣；session 數＝claude 執行檔的程序數，父程序也是 claude 的不算。用電池時 CPU 門檻改 cpu_pct_battery，電量 ≤ machines.laptop.battery_floor 也算負載高；card.py dispatch 同規則擋。用電池＝斷電滿 battery_unplug_seconds 秒（System log Kernel-Power 105 時刻；讀不到當電池），或插電但淨充電功率 < battery_charge_w_min W（淨充 0＝滿電閒置、讀不到，都當插電）；插電且電量 ≥ battery_charge_skip_pct % 不看充電功率、當插電（快充滿時功率會降）。單位：%、秒、W"
     }
   ]
 }

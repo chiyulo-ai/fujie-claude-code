@@ -1,10 +1,12 @@
-# 用途：每回合 1 行（UserPromptSubmit hook）：時刻、日期、5 小時與 7 天額度（quota.json 有額外視窗就逐個附上）、電腦負載（CPU、可用記憶體、claude session 數，超門檻加提示）、本 session 第幾次呼叫與對話用量；lead 在 cc-update 該跑未跑時附 1 段提醒；把這一則原文存到 records\raw\<session>\；依「暫停」「收工」「開工」設或清暫停旗標；worker、reviewer 每回合附靜默施工 1 句
+# 用途：每回合 1 行（UserPromptSubmit hook）：時刻、日期、5 小時與 7 天額度（quota.json 有額外視窗就逐個附上）、電腦負載（CPU、可用記憶體、claude session 數，超門檻加提示；用電池時 CPU 改看 cpu_pct_battery、電量 ≤ battery_floor 也算超）、本 session 第幾次呼叫與對話用量；lead 在 cc-update 該跑未跑時附 1 段提醒；把這一則原文存到 records\raw\<session>\；依「暫停」「收工」「開工」設或清暫停旗標；worker、reviewer 每回合附靜默施工 1 句
 # 用法：由角色設定檔的 hooks.UserPromptSubmit 呼叫；stdin 收 JSON（prompt 欄是使用者原文）；stdout 印 additionalContext
 # 結束碼：恆 0；任何錯誤靜默放行
 import os
 import re
+import subprocess
 import sys
 import time
+from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common  # noqa: E402
@@ -15,7 +17,15 @@ NEGATIONS = '不別勿沒未無免'
 FLAG_ROLES = ('lead', 'sub-lead', '')     # the user talks to these; workers get machine messages
 MSG_ID_RE = re.compile(rb'"id":\s*"(msg_[0-9A-Za-z]+)"')   # one id per API call; tool ids are toolu_
 LOAD_KEY = 'claude-code.hooks.load_limits'
-DEFAULT_LOAD_LIMITS = {'cpu_pct': 85, 'mem_free_pct': 15, 'sessions': 12}   # fallback when the setting is unreadable
+DEFAULT_LOAD_LIMITS = {'cpu_pct': 85, 'mem_free_pct': 15, 'sessions': 12,   # fallback when the setting is unreadable
+                       'cpu_pct_battery': 30, 'battery_unplug_seconds': 120, 'battery_charge_w_min': 40,
+                       'battery_charge_skip_pct': 80}
+# the battery stop level is the value battery_watch.py warns at, so it is read from that one entry
+BATTERY_FLOOR_KEY = 'machines.laptop.battery_floor'
+DEFAULT_BATTERY_FLOOR = 20
+BATTERY_STATE = ('battery', 'state.json')  # under common.state_dir; written by battery_watch.py (its WMI read takes ~1 s)
+BATTERY_STATE_MAX_AGE = 180                # seconds; an older battery_watch sample counts as unread
+POWER_EVENT_QUERY = "*[System[Provider[@Name='Microsoft-Windows-Kernel-Power'] and (EventID=105)]]"
 CPU_SAMPLE_SECONDS = 0.1                  # two samples this far apart; keeps the whole load read under 200 ms
 CLAUDE_EXE = 'claude.exe'
 CC_UPDATE_TOOL = ('cc-update', 'cc_update.py')   # under pp.cli; the due rule lives there
@@ -157,9 +167,88 @@ def _safe(fn):
         return None
 
 
+# ---------- power (Windows only, anything else reads as "no battery") ----------
+
+def _power_status():
+    """(ac 0/1, battery % or None) from GetSystemPowerStatus; None when unreadable, unknown or no battery."""
+    if os.name != 'nt':
+        return None
+    import ctypes
+
+    class Status(ctypes.Structure):
+        _fields_ = [('ac', ctypes.c_ubyte), ('flag', ctypes.c_ubyte), ('pct', ctypes.c_ubyte),
+                    ('saver', ctypes.c_ubyte), ('life', ctypes.c_ulong), ('full', ctypes.c_ulong)]
+    s = Status()
+    if not ctypes.windll.kernel32.GetSystemPowerStatus(ctypes.byref(s)) or s.ac not in (0, 1) or s.flag & 128:
+        return None                        # flag 128 = no battery, 255 = unknown
+    return s.ac, (None if s.pct == 255 else s.pct)
+
+
+def unplugged_seconds(now=None):
+    """Seconds since the last switch to battery: newest System log Kernel-Power 105 event with AcOnline false
+    (about 35 ms); None when unreadable or the newest event is not a switch to battery."""
+    out = subprocess.run(['wevtutil', 'qe', 'System', '/q:' + POWER_EVENT_QUERY, '/c:1', '/rd:true', '/f:xml'],
+                         capture_output=True, timeout=2).stdout.decode('utf-8', 'replace')
+    return event_age(out, now)
+
+
+def event_age(xml, now=None):
+    """Seconds since a Kernel-Power 105 event whose AcOnline is false; None otherwise. SystemTime in the XML is UTC."""
+    t = re.search(r"SystemTime=['\"](\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)", xml or '')
+    ac = re.search(r"Name=['\"]AcOnline['\"]>(\w+)<", xml or '')
+    if not t or not ac or ac.group(1).lower() != 'false':
+        return None
+    at = datetime.strptime(t.group(1), '%Y-%m-%dT%H:%M:%S').replace(tzinfo=timezone.utc).timestamp()
+    return max(0.0, (time.time() if now is None else now) - at)
+
+
+def charge_mw(path, now=None):
+    """Net charge in mW from battery_watch's newest sample (plugged in, at most BATTERY_STATE_MAX_AGE old); else None."""
+    d = common.read_json(path, {})
+    s = (d.get('samples') or [None])[-1] if isinstance(d, dict) else None
+    if not isinstance(s, dict) or not s.get('online') or not isinstance(s.get('t'), (int, float)):
+        return None
+    if (time.time() if now is None else now) - s['t'] > BATTERY_STATE_MAX_AGE:
+        return None
+    return s['net'] if isinstance(s.get('net'), (int, float)) else None
+
+
+def read_power():
+    """{'ac', 'pct', 'unplug', 'net'}; None when there is no battery reading."""
+    st = _power_status()
+    if not st:
+        return None
+    ac, pct = st
+    path = os.environ.get('CC_BATTERY_STATE') or common.state_dir(*BATTERY_STATE)   # same override as battery_watch
+    return {'ac': ac, 'pct': pct, 'unplug': _safe(unplugged_seconds) if ac == 0 else None,
+            'net': _safe(lambda: charge_mw(path)) if ac == 1 else None}
+
+
+def on_battery(power, limits):
+    """Reason text when the machine counts as on battery, else ''. Unplugged for battery_unplug_seconds or more (an
+    unknown length counts), or plugged in with a net charge under battery_charge_w_min; a net of 0 is a full, idle
+    battery and an unknown net counts as plugged in. Plugged in at battery_charge_skip_pct % or more counts as plugged
+    in whatever the net (charging slows near full)."""
+    if not isinstance(power, dict):
+        return ''
+    if power.get('ac') == 0:
+        sec = power.get('unplug')
+        if not isinstance(sec, (int, float)):
+            return '斷電'
+        return '斷電 %d 分' % (sec // 60) if sec >= limits['battery_unplug_seconds'] else ''
+    pct = power.get('pct')
+    if isinstance(pct, (int, float)) and pct >= limits['battery_charge_skip_pct']:
+        return ''
+    net = power.get('net')
+    if isinstance(net, (int, float)) and net != 0 and net < limits['battery_charge_w_min'] * 1000:
+        return '充電 %.1fW' % (net / 1000)
+    return ''
+
+
 def read_load():
-    """{'cpu': %, 'mem': (bytes, %), 'sessions': n}; a key is None when that reading failed."""
-    return {'cpu': _safe(cpu_percent), 'mem': _safe(memory_free), 'sessions': _safe(claude_sessions)}
+    """{'cpu': %, 'mem': (bytes, %), 'sessions': n, 'power': {...}}; a key is None when that reading failed."""
+    return {'cpu': _safe(cpu_percent), 'mem': _safe(memory_free), 'sessions': _safe(claude_sessions),
+            'power': _safe(read_power)}
 
 
 def load_limits(pp):
@@ -170,16 +259,21 @@ def load_limits(pp):
             x = v.get(k)
             if isinstance(x, (int, float)) and not isinstance(x, bool):
                 out[k] = x
+    floor = common.get_setting(pp, BATTERY_FLOOR_KEY) if pp else None
+    ok = isinstance(floor, (int, float)) and not isinstance(floor, bool)
+    out['battery_floor'] = floor if ok else DEFAULT_BATTERY_FLOOR
     return out
 
 
 def load_text(load, limits):
-    """'CPU 23%｜記憶體可用 5.2GB（33%）｜claude 10 個', plus a hint when a limit is reached; unread parts are left out."""
+    """'CPU 23%｜記憶體可用 5.2GB（33%）｜claude 10 個', plus a hint when a limit is reached; unread parts are left out.
+    On battery the CPU limit is cpu_pct_battery, '用電池（<why>）<pct>%' is added, and pct <= battery_floor is over."""
     parts, over = [], []
     cpu, mem, n = load.get('cpu'), load.get('mem'), load.get('sessions')
+    why = on_battery(load.get('power'), limits)
     if isinstance(cpu, (int, float)):
         parts.append('CPU %d%%' % round(cpu))
-        if cpu >= limits['cpu_pct']:
+        if cpu >= limits['cpu_pct_battery' if why else 'cpu_pct']:
             over.append('CPU')
     if isinstance(mem, tuple) and len(mem) == 2:
         parts.append('記憶體可用 %.1fGB（%d%%）' % (mem[0] / 1024 ** 3, round(mem[1])))
@@ -189,6 +283,11 @@ def load_text(load, limits):
         parts.append('claude %d 個' % n)
         if n >= limits['sessions']:
             over.append('session 數')
+    if why:
+        pct = load['power'].get('pct')
+        parts.append('用電池（%s）%s' % (why, '' if pct is None else '%d%%' % pct))
+        if pct is not None and pct <= limits['battery_floor']:
+            over.append('電量')
     if over:
         parts.append('負載高（%s）：先不開新 worker' % '、'.join(over))
     return '｜'.join(parts)
