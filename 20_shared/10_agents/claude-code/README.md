@@ -37,6 +37,7 @@ python 20_shared\10_agents\claude-code\launch\launch.py <角色> [--card <路徑
 ```
 - 開 lead：雙擊 `launch/lead.bat`，或 `python …/launch.py lead`。沒給卡時找 `20_work/cards/<id>_lead.md`。
 - 開 worker：`launch/worker.bat <卡號>`，或 `python …/launch.py worker --card <卡號> --type builder`。
+- 自由審查（不帶規章）：`python …/launch.py --no-rulebook [--name <名>] [--prompt <首句>]`。角色固定 baseline，不帶開場包、卡；拿掉 `compact_reread`、`subagent_context`、`stop_gate` 3 個 hook；`permissions.deny` 與 `pay_guard`（含根目錄白名單、denylist）照掛。配 `--card` 或其他角色就拒絕。
 - `--dry-run`：只印根、名稱、等級、設定檔、開場包字數、環境變數、完整指令。不寫檔、不開視窗。
   - 另查 3 項：`claude` CLI 在 PATH（或 `AI_CLAUDE_BIN`）、角色設定檔裡 hook 與狀態列指到的 `.py` 都在、根的 `.claude/settings.json` 在且是合法 JSON。缺項印 `FAIL` 與修法，結束碼 1；全過印 `OK`，結束碼 0。
 - 視窗標題（wt 模式）：各角色＝`<session 名>｜<卡 title 去開頭角色字首（如 `sub-lead：`）>`，總顯示寬度截到設定 `claude-code.launch.title_max_width`（預設 40；中日韓等全形字算 2），截斷處補 `…`；沒卡或卡 title 只是角色名＝session 名；`--title` 覆寫；`;` 換成空白（wt.exe 的指令分隔字元）。`--dry-run` 印 `title=`。

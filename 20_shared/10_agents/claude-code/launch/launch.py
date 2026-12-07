@@ -1,6 +1,6 @@
 # 用途：開 1 個 Claude Code session：找根 → 組開場包 → 選角色設定檔 → 組 claude 指令 → 在新終端機視窗執行（Windows 用 wt，沒有就開新主控台；Linux 用 tmux，沒有就原地執行）
-# 用法：python launch.py <lead|sub-lead|worker|reviewer|baseline> [--card <路徑或卡號>] [--name <session 名>] [--type <worker 型>] [--resume <session id>|--resume-owner] [--prompt <首句>] [--remote|--no-remote] [--billing subscription|api] [--mode auto|wt|console|tmux|here] [--force-owner] [--dry-run] [--apply（無作用，印 WARN）]
-# 結束碼：0 已送出（--dry-run 只印指令，且 3 項檢查都過）｜1 拒絕且未動（--dry-run 檢查沒過：claude CLI、hook 檔、.claude/settings.json；角色不明、卡找不到、卡的 owner 是別的 session 且還在跑或看門會重開、同名 session 還在跑、開場包超過上限、設定檔壞、sub-lead 卡 Scope 沒寫夾或等級高於設定且 Decisions 沒有使用者明令行）｜2 中途失敗（視窗開不起來、找不到 claude）
+# 用法：python launch.py <lead|sub-lead|worker|reviewer|baseline> [--card <路徑或卡號>] [--name <session 名>] [--type <worker 型>] [--resume <session id>|--resume-owner] [--prompt <首句>] [--remote|--no-remote] [--billing subscription|api] [--no-rulebook（baseline 限定：不帶開場包與卡）] [--mode auto|wt|console|tmux|here] [--force-owner] [--dry-run] [--apply（無作用，印 WARN）]
+# 結束碼：0 已送出（--dry-run 只印指令，且 3 項檢查都過）｜1 拒絕且未動（--dry-run 檢查沒過：claude CLI、hook 檔、.claude/settings.json；角色不明、卡找不到、--no-rulebook 配了非 baseline 角色或 --card、卡的 owner 是別的 session 且還在跑或看門會重開、同名 session 還在跑、開場包超過上限、設定檔壞、sub-lead 卡 Scope 沒寫夾或等級高於設定且 Decisions 沒有使用者明令行）｜2 中途失敗（視窗開不起來、找不到 claude）
 import argparse
 import importlib.util
 import json
@@ -54,6 +54,10 @@ CLEAR_ENV = ('ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN')
 # --billing api: Claude Code runs this helper for the key (settings apiKeyHelper), so the value never sits in env,
 # the settings file, the spec or the launch record. Remote Control refuses apiKeyHelper auth.
 API_KEY_HELPER = HERE / 'api_key_helper.py'
+# --no-rulebook (free review without the rulebook): no bundle, no card, and these hooks dropped because they inject
+# rule or card text (compact_reread, subagent_context) or enforce card rules (stop_gate).
+# Guards stay: permissions.deny and pay_guard (with root_guard, denylist), so red lines hold without the rulebook.
+BARE_DROP_HOOKS = ('compact_reread.py', 'subagent_context.py', 'stop_gate.py')
 # Paying needs the user's consent for that one launch (au-04, au-05): the lead card's Decisions hold an unused line
 # 'YYYY-MM-DD HH:mm 使用者同意：API 計費 <card id>' younger than BILLING_GRANT_HOURS; a real launch spends it.
 # Same shape as the schedule consent in hooks/pay_guard.py.
@@ -396,6 +400,31 @@ def first_prompt(pp, role, card, resume, given):
         cid = common.card_id(card['path'], card['meta']) or card['path'].stem
         return fp['review'].format(card=shown, out='%s/%s.md' % (REVIEW_DIR, cid))
     return fp['resume' if resume else 'start'].format(card=shown)
+
+
+def strip_bare_hooks(settings):
+    """--no-rulebook: remove hook entries whose script is in BARE_DROP_HOOKS; drop groups and events left empty.
+    Returns the removed script names."""
+    removed = []
+    hooks = settings.get('hooks') or {}
+    for ev in list(hooks):
+        groups = []
+        for g in hooks[ev]:
+            keep = []
+            for h in g.get('hooks', []):
+                name = next((Path(x).name for x in (h.get('args') or []) + [h.get('command') or '']
+                             if Path(str(x)).name in BARE_DROP_HOOKS), None)
+                if name:
+                    removed.append(name)
+                else:
+                    keep.append(h)
+            if keep:
+                groups.append(dict(g, hooks=keep))
+        if groups:
+            hooks[ev] = groups
+        else:
+            del hooks[ev]
+    return sorted(set(removed))
 
 
 def resolve_settings(pp, role, warn):
@@ -827,6 +856,9 @@ def plan(a, pp, warn):
         wtype = DEFAULT_WORKER_TYPE
     if role not in ROLES:
         raise ValueError('角色不明：%s（可用：%s）' % (role, '、'.join(ROLES)))
+    bare = getattr(a, 'bare', False)
+    if bare and (role != 'baseline' or a.card):
+        raise ValueError('--no-rulebook 只配 baseline 角色、不帶 --card（自由審查不帶規章與卡）')
     card = None
     if a.card:
         cpath = common.resolve_card(pp, a.card)
@@ -856,9 +888,13 @@ def plan(a, pp, warn):
     same_name_guard(pp, session)
     if card and role not in NO_OWNER_ROLES:
         owner_guard(pp, card, session, getattr(a, 'force_owner', False), warn, role)
-    bmod = load_module('ai_bundle', pp.cli / 'bundle' / 'bundle.py')
-    bres = bmod.build(pp.root, role, card['path'] if card else None, wtype, session)
+    if bare:
+        bmod, bres = None, dict(ok=True, bare=True, warnings=[], errors=[])
+    else:
+        bmod = load_module('ai_bundle', pp.cli / 'bundle' / 'bundle.py')
+        bres = bmod.build(pp.root, role, card['path'] if card else None, wtype, session)
     src, settings = resolve_settings(pp, role, warn)
+    dropped = strip_bare_hooks(settings) if bare else []
     exceptions = merge_exceptions(pp, role, card, settings, warn)
     billing = getattr(a, 'billing', 'subscription') or 'subscription'
     cid = common.card_id(card['path'], card['meta']) if card else ''
@@ -873,7 +909,7 @@ def plan(a, pp, warn):
     if billing == 'api' and a.remote:
         warn('--billing api 不能用 Remote Control（官方：API 金鑰與 apiKeyHelper 都不支援），已改成不開')
     return dict(billing=billing, cid=cid, role=role, wtype=wtype, card=card, tier=tier, effort=effort, tier_src=tier_src, model=pick_model(pp, tier, warn),
-                session=session, bmod=bmod, bres=bres, settings_src=src, settings=settings, exceptions=exceptions,
+                session=session, bmod=bmod, bres=bres, bare=bare, dropped=dropped, settings_src=src, settings=settings, exceptions=exceptions,
                 prompt=first_prompt(pp, role, card, a.resume, a.prompt), mode=pick_mode(a.mode),
                 env=launch_env(pp, role, session, card, wtype))
 
@@ -895,6 +931,8 @@ def main(argv=None):
     ap.add_argument('--title', help='視窗標題（預設：<session 名>｜<卡 title 去角色字首>，總顯示寬度截到設定 claude-code.launch.title_max_width；沒卡＝session 名）')
     ap.add_argument('--billing', default='subscription', choices=('subscription', 'api'),
                     help='api：本 session 改用 API 金鑰計費（apiKeyHelper，自動不開 Remote Control）；不帶＝訂閱，重開時不沿用')
+    ap.add_argument('--no-rulebook', dest='bare', action='store_true',
+                    help='自由審查：baseline 角色（可省略），不帶開場包、卡，拿掉注入規章的 hook；守門照掛')
     ap.add_argument('--force-owner', action='store_true', help='卡的 owner 是別的 session 且還在跑時照開（同一張卡會有 2 個 session）')
     ap.add_argument('--dry-run', action='store_true')
     ap.add_argument('--apply', action='store_true', help='無作用（不帶 --dry-run 就會開）；只印 WARN')
@@ -902,6 +940,8 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.inner:
         return run_inner(a.inner)
+    if a.bare and not a.role:
+        a.role = 'baseline'
     if a.apply:
         say('WARN', '--apply 沒有作用：launch.py 預設就會開 session，乾跑用 --dry-run')
     if not a.role:
@@ -924,7 +964,7 @@ def main(argv=None):
         say('WARN', w)
     session, bres = p['session'], p['bres']
     title = display_name(p['role'], session, p['card'], a.title, title_width(pp))
-    bundle_path = pp.bundles / (session + '.md')
+    bundle_path = None if p['bare'] else pp.bundles / (session + '.md')
     settings_path = pp.launch / (session + '.settings.json')
     if not bres['ok']:
         if a.resume and bundle_path.is_file():
@@ -943,7 +983,10 @@ def main(argv=None):
         print('tier=%s/%s model=%s' % (p['tier'], p['effort'], p['model']))
         print('tier 來源=%s' % p['tier_src'])
         print('settings=%s → %s' % (rel(pp, p['settings_src']), rel(pp, settings_path)))
-        print('bundle=%s（組合 %s，計入 %d／%d 字，全檔 %d 字）' % (rel(pp, bundle_path), bres['combo'], bres['counted'], bres['limit'], bres['total']))
+        if p['bare']:
+            print('bundle=無（--no-rulebook）；拿掉的 hook=%s' % ('、'.join(p['dropped']) or '無'))
+        else:
+            print('bundle=%s（組合 %s，計入 %d／%d 字，全檔 %d 字）' % (rel(pp, bundle_path), bres['combo'], bres['counted'], bres['limit'], bres['total']))
         print('window=%s' % p['mode'])
         print('exceptions=%s' % ('、'.join(p['exceptions']) or '無'))
         print('billing=%s%s' % (p['billing'], '（apiKeyHelper=%s）' % p['settings']['apiKeyHelper'] if p['billing'] == 'api' else ''))
@@ -961,13 +1004,14 @@ def main(argv=None):
         say('OK', '乾跑，未開視窗、未寫檔')
         return 0
     try:
-        if bres['ok']:
-            p['bmod'].write(bundle_path, bres['text'])
-        base = p['bmod'].build(pp.root, 'baseline', session='subagent')
-        if base['ok']:
-            p['bmod'].write(pp.bundles / 'baseline.md', base['text'])
-        else:
-            say('WARN', '子代理用的 baseline 開場包沒組成：%s' % '；'.join(base['errors']))
+        if not p['bare']:
+            if bres['ok']:
+                p['bmod'].write(bundle_path, bres['text'])
+            base = p['bmod'].build(pp.root, 'baseline', session='subagent')
+            if base['ok']:
+                p['bmod'].write(pp.bundles / 'baseline.md', base['text'])
+            else:
+                say('WARN', '子代理用的 baseline 開場包沒組成：%s' % '；'.join(base['errors']))
         if p['billing'] == 'api' and not billing_consent(pp, p['cid'], spend=True):
             say('FAIL', 'API 計費的同意已用掉或過期，不開 session')
             return 1
@@ -980,7 +1024,7 @@ def main(argv=None):
         spec_id = uuid.uuid4().hex
         spec = dict(root=str(pp.root), session=session, role=p['role'], type=p['wtype'], tier=p['tier'], model=p['model'],
                     effort=p['effort'], card=str(p['card']['path']) if p['card'] else '', settings=str(settings_path),
-                    bundle=str(bundle_path), resume=a.resume or '', argv=args, env=p['env'], spec_id=spec_id, mode=p['mode'],
+                    bundle=str(bundle_path) if bundle_path else '', resume=a.resume or '', argv=args, env=p['env'], spec_id=spec_id, mode=p['mode'],
                     billing=p['billing'],
                     claude_bin=os.environ.get('AI_CLAUDE_BIN', ''))
         spec_path = pp.launch / (session + '.spec.json')
