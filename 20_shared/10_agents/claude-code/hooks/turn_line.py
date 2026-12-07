@@ -215,7 +215,10 @@ def session_text(pp, session, transcript):
     tok = rec.get('context_tokens')            # written by usage_statusline.py after each response
     if isinstance(tok, (int, float)) and not isinstance(tok, bool):
         limit = common.handoff_tokens(pp, common.role() or 'other')
-        parts.append('對話 %dk／交棒 %dk' % (round(tok / 1000), round(limit / 1000)))
+        if limit:
+            parts.append('對話 %dk／交棒 %dk' % (round(tok / 1000), round(limit / 1000)))
+        else:
+            parts.append('對話 %dk' % round(tok / 1000))
     return '｜'.join(parts)
 
 

@@ -86,7 +86,7 @@ def on_tool(pp, p, session, ref):
         ctx, r = st.get('context_tokens'), common.role()
         limit, deadline = common.handoff_tokens(pp, r), common.handoff_deadline(pp, r)
         if isinstance(ctx, (int, float)):
-            if not box.get('reminded_handoff') and ctx >= limit:
+            if limit and not box.get('reminded_handoff') and ctx >= limit:
                 notes.append('提醒：對話已 %d token，到交棒門檻（%d）。做完手上這一步就交棒。' % (ctx, limit))
                 common.update_json(common.session_file(pp, session), lambda d: d.update(reminded_handoff=True))
             if deadline and not box.get('reminded_deadline') and ctx >= deadline:

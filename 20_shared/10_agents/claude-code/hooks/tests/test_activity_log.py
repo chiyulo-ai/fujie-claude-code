@@ -158,7 +158,7 @@ def test_large_output_ignored_for_failure_and_subagent(root):
 def test_handoff_reminder_once(root):
     pp = common.paths(root)
     common.write_json(common.status_file(pp, S), {'context_tokens': 205000})
-    e = env(root)
+    e = env(root, role='lead')   # workers do not hand off
     first = tool(root, e)[1]
     assert '交棒門檻' in json.loads(first)['hookSpecificOutput']['additionalContext']
     assert tool(root, e)[1] == ''
@@ -203,7 +203,7 @@ def _deadline_setting(root):
     d = root / '10_rulebook' / '50_settings' / 'common'
     d.mkdir(parents=True, exist_ok=True)
     (d / 'session.json').write_text(json.dumps({'entries': [
-        {'id': 'common.session.handoff_point', 'value': {'lead': 250000, 'sub_lead': 250000, 'other': 200000}},
+        {'id': 'common.session.handoff_point', 'value': {'lead': 250000, 'sub_lead': 250000}},
         {'id': 'common.session.handoff_deadline', 'value': {'lead': 340000, 'sub_lead': 340000}}]}), encoding='utf-8')
 
 
@@ -224,5 +224,5 @@ def test_no_deadline_reminder_for_worker(root):
     pp = common.paths(root)
     common.write_json(common.status_file(pp, S), {'context_tokens': 400000})
     e = env(root)
-    assert '交棒期限' not in tool(root, e)[1]
+    assert tool(root, e)[1] == ''   # worker gets neither the threshold nor the deadline reminder (ct-06)
     assert tool(root, e)[1] == ''

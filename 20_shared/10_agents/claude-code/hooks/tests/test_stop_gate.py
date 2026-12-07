@@ -215,11 +215,12 @@ def test_rule5_background_subagent_counts_as_waiting(root):
 def test_rule6_handoff_threshold_blocks_once(root):
     make_card(root)
     pp = pp_of(root)
-    common.write_json(common.status_file(pp, S), {'context_tokens': 210000})
-    block, rule, reason, upd = run(root)
-    assert block and rule == '6' and '交棒' in reason and 'lead' in reason     # worker asks the lead
+    common.write_json(common.status_file(pp, S), {'context_tokens': 400000})
+    assert run(root)[:2] == (True, '9')      # workers do not hand off, no rule 6 (ct-07)
+    block, rule, reason, upd = run(root, role='lead')
+    assert block and rule == '6' and '交棒' in reason
     sess(root, **upd)
-    assert run(root)[:2] == (True, '9')      # second time the ordinary rule applies
+    assert run(root, role='lead')[:2] == (True, '9')      # second time the ordinary rule applies
 
 
 def test_rule6_lead_threshold_names_launcher(root):

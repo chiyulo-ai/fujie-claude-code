@@ -289,7 +289,7 @@ def test_quota_window_and_settings(root):
     d = pp.settings / 'agents' / 'claude-code'
     d.mkdir(parents=True)
     (d / 'limits.json').write_text(json.dumps({'entries': [{'id': 'claude-code.limits.handoff_tokens', 'value': {'lead': 350000, 'sub_lead': 350000}}]}), encoding='utf-8')
-    assert common.handoff_tokens(pp, 'lead') == 350000 and common.handoff_tokens(pp, 'worker') == 200000
+    assert common.handoff_tokens(pp, 'lead') == 350000 and common.handoff_tokens(pp, 'assistant') == 200000
 
 
 def test_handoff_tokens_role_default_without_settings(root):
@@ -299,7 +299,18 @@ def test_handoff_tokens_role_default_without_settings(root):
     assert common.get_setting(pp, 'claude-code.limits.handoff_tokens') is None
     assert common.handoff_tokens(pp, 'lead') == 170000
     assert common.handoff_tokens(pp, 'sub-lead') == 170000
-    assert common.handoff_tokens(pp, 'worker') == 200000
+    assert common.handoff_tokens(pp, 'assistant') == 200000
+
+
+def test_handoff_tokens_none_for_worker_reviewer(root):
+    # worker、reviewer 不交棒（ct-06、ct-07）：設定有值也回 None
+    pp = common.paths(root)
+    assert common.handoff_tokens(pp, 'worker') is None and common.handoff_tokens(pp, 'reviewer') is None
+    d = pp.settings / 'common'
+    d.mkdir(parents=True, exist_ok=True)
+    (d / 'session.json').write_text(json.dumps({'entries': [{'id': 'common.session.handoff_point',
+                                                             'value': {'lead': 170000, 'other': 200000}}]}), encoding='utf-8')
+    assert common.handoff_tokens(pp, 'worker') is None and common.handoff_tokens(pp, 'lead') == 170000
 
 
 def test_update_json_and_pid_helpers(root):

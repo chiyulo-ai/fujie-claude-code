@@ -10,8 +10,6 @@
       "value": {
         "lead": 170000,
         "sub_lead": 170000,
-        "worker": 200000,
-        "reviewer": 200000,
         "assistant": 200000,
         "daily": 200000
       },
@@ -24,7 +22,7 @@
         }
       ],
       "source": "維護者 2026-11-21",
-      "note": "後備值；正本是 common.session.handoff_point。lead、sub-lead 170000（維護者 2026-11-27，內部卡）"
+      "note": "後備值；正本是 common.session.handoff_point。lead、sub-lead 170000（維護者 2026-11-27，內部卡）。worker、reviewer 不交棒，不設值"
     },
     {
       "id": "claude-code.limits.handoff_hard_tokens",

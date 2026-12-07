@@ -429,7 +429,7 @@ def decide(pp, payload, session, role, ref=None):
     # 6 handoff threshold: block once
     status_rec = common.read_json(common.status_file(pp, session), {}) or {}
     ctx, limit = status_rec.get('context_tokens'), common.handoff_tokens(pp, role)
-    if isinstance(ctx, (int, float)) and ctx >= limit and not sess.get('handoff_block_done'):
+    if limit and isinstance(ctx, (int, float)) and ctx >= limit and not sess.get('handoff_block_done'):
         upd['handoff_block_done'] = True
         tool = (pp.cli / 'handoff' / 'handoff.py').relative_to(pp.root).as_posix()
         if role in ('lead', 'sub-lead'):

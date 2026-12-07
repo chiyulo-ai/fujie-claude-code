@@ -17,6 +17,7 @@ BLOCKED_WORDS = ('遭擋', '已擋', '擋下', '待使用者', '等使用者', '
                  'waiting on user', 'user to decide', 'to decide')   # en
 ROLE_DEFAULT_HANDOFF = {'lead': 170000, 'sub-lead': 170000}
 DEFAULT_HANDOFF = 200000
+NO_HANDOFF_ROLES = ('worker', 'reviewer')   # they auto-compact instead (ct-06, ct-07)
 ROLES = ('lead', 'sub-lead', 'worker', 'reviewer', 'baseline')
 
 
@@ -622,6 +623,9 @@ def by_role(value, role_name, default):
 
 
 def handoff_tokens(pp, role_name):
+    """Handoff threshold; None for roles that do not hand off. Settings unreadable -> built-in default."""
+    if role_name in NO_HANDOFF_ROLES:
+        return None
     base = ROLE_DEFAULT_HANDOFF.get(role_name, DEFAULT_HANDOFF)
     for sid in ('common.session.handoff_point', 'claude-code.limits.handoff_tokens'):
         n = by_role(get_setting(pp, sid), role_name, None)
