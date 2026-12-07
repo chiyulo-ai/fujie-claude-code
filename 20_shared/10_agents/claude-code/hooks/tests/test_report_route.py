@@ -143,14 +143,16 @@ def test_sub_lead_resolved_by_card_name_without_launch_record(leads):
     assert rr.reroute(send('sub-lead-games'), common.paths(leads), 'worker')['to'] == 'sub-lead-games-2'
 
 
-def test_short_sub_lead_name_resolved_by_card_id(leads):
-    # launch.py names sub-leads sl-<card id>[-n]; old sub-lead-<scope> names keep working (above)
-    make_card(leads, 'L0400_lead-games.md', kind='lead', owner='sl-L0400-2', previous='sl-L0400')
+def test_new_sub_lead_name_resolved_by_line(leads):
+    # launch.py names sub-leads sub-<line>-<term>; old sub-lead-<scope> names keep working (above)
+    make_card(leads, 'L0400_lead-games.md', kind='lead', owner='sub-games-2', previous='sub-games-1')
+    make_card(leads, 'L0401_steward.md', kind='lead', owner='sub-steward-3')
     p = common.paths(leads)
-    assert rr.reroute(send('sl-L0400'), p, 'worker')['to'] == 'sl-L0400-2'
-    assert rr.reroute(send('SL-l0400 [x9]'), p, 'worker')['to'] == 'sl-L0400-2'
-    assert rr.decide(send('sl-L0400-2'), p, 'worker') is None
-    assert rr.decide(send('sl-L0499'), p, 'worker') is None  # no such card: goes as addressed
+    assert rr.reroute(send('sub-games-1'), p, 'worker')['to'] == 'sub-games-2'
+    assert rr.reroute(send('SUB-Games-1 [x9]'), p, 'worker')['to'] == 'sub-games-2'
+    assert rr.decide(send('sub-games-2'), p, 'worker') is None
+    assert rr.reroute(send('sub-steward-1'), p, 'worker')['to'] == 'sub-steward-3'  # short without lead-
+    assert rr.decide(send('sub-nothing-1'), p, 'worker') is None  # no such card: goes as addressed
 
 
 def test_unknown_sub_lead_or_empty_owner_passes(leads):

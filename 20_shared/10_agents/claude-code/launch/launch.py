@@ -21,11 +21,13 @@ ROLES = ('lead', 'sub-lead', 'worker', 'reviewer', 'baseline')
 DEFAULT_WORKER_TYPE = 'builder'  # worker without --type (lead decision 2026-11-22, W09 #2)
 NO_OWNER_ROLES = ('reviewer', 'baseline')
 # Session name formats, the only table of them (C5 2026-12-02; ro-04 points here). {cid}: card id, or MMDD-HHMM
-# without a card. sub-lead and reviewer use a 2-letter tag (window title width). baseline is free-form.
-NAME_FORMATS = {'lead': r'lead\d*', 'sub-lead': r'sl-{cid}(-\d+)?',
-                'worker': r'{wtype}-{cid}(-\d+)?', 'reviewer': r'rv-{cid}(-\d+)?'}
-NAME_TAGS = {'sub-lead': 'sl', 'reviewer': 'rv'}
+# without a card. {line}: card short name without lead-; sub-lead names always carry a term number (1, 2, ...).
+# reviewer uses a short tag (window title width). baseline is free-form.
+NAME_FORMATS = {'lead': r'lead\d*', 'sub-lead': r'sub-{line}-\d+',
+                'worker': r'{wtype}-{cid}(-\d+)?', 'reviewer': r'rev-{cid}(-\d+)?'}
+NAME_TAGS = {'sub-lead': 'sub', 'reviewer': 'rev'}
 TITLE_WIDTH_DEFAULT = 40
+TITLE_WIDTH_RANGE = (20, 120)
 # A leading lowercase role word plus colon ('sub-lead：', 'steward:') repeats the session name.
 ROLE_PREFIX = re.compile(r'^[a-z][a-z-]*\s*[：:]\s*')
 REMOTE_ROLES = ('lead', 'sub-lead', 'worker', 'reviewer')   # Remote Control on by default; baseline off
@@ -302,6 +304,18 @@ def pick_model(pp, tier, warn):
     return DEFAULT_MODEL[tier]
 
 
+def line_name(card):
+    """Card short name without lead- (sub-lead names sub-<line>-<term>, maintainer 2026-12-07)."""
+    short = common.card_short(card['path'])
+    return short[5:] if short.startswith('lead-') else short
+
+
+def title_width(pp):
+    """Setting claude-code.launch.title_max_width clamped to TITLE_WIDTH_RANGE."""
+    low, high = TITLE_WIDTH_RANGE
+    return min(max(common.setting_int(pp, 'claude-code.launch.title_max_width', TITLE_WIDTH_DEFAULT), low), high)
+
+
 def used_lead_numbers(pp):
     """lead<N> numbers already taken by a launch record or a session file ('lead' counts as 1)."""
     nums = set()
@@ -318,7 +332,9 @@ def check_name(role, wtype, card, name, warn):
     if not fmt:
         return True
     cid = common.card_id(card['path'], card['meta']) if card else ''
-    pat = fmt.format(wtype=re.escape(wtype or role), cid=re.escape(cid) if cid else r'\d{4}-\d{4}')
+    stamp = r'\d{4}-\d{4}'
+    pat = fmt.format(wtype=re.escape(wtype or role), cid=re.escape(cid) if cid else stamp,
+                     line=re.escape(line_name(card)) if card else stamp)
     if re.fullmatch(pat, name):
         return True
     warn('--name %s 不合 %s 的格式（%s；表在 launch.py NAME_FORMATS）' % (name, role, pat))
@@ -346,20 +362,25 @@ def pick_name(pp, role, wtype, card, given, resume):
         used.discard(None)
         top = max(used) if used else 0
         return 'lead%d' % (max(top, 1) if resume else top + 1)
+    elif role == 'sub-lead':
+        base = '%s-%s' % (NAME_TAGS[role], (line_name(card) if card else '') or time.strftime('%m%d-%H%M'))
     else:
         cid = common.card_id(card['path'], card['meta']) if card else ''
         base = '%s-%s' % (NAME_TAGS.get(role) or wtype or role, cid or time.strftime('%m%d-%H%M'))
     base = common.safe_name(base)
-    if resume:
+    term = role == 'sub-lead'  # sub-<line>-<term>: the term number is always there
+    if resume and not term:
         return base
     if role not in NO_OWNER_ROLES:
         owner = reusable_owner(pp, card, base)
-        if owner:
+        if owner and not (term and owner == base):
             return owner
-    name, n = base, 1
+    name, n = ('%s-1' % base if term else base), 1
     while common.launch_file(pp, name).exists() or common.session_file(pp, name).exists():
         n += 1
         name = '%s-%d' % (base, n)
+    if resume:  # sub-lead only: the latest term
+        return '%s-%d' % (base, max(n - 1, 1))
     return name
 
 
@@ -902,8 +923,7 @@ def main(argv=None):
     for w in warns:
         say('WARN', w)
     session, bres = p['session'], p['bres']
-    width = min(max(common.setting_int(pp, 'claude-code.launch.title_max_width', TITLE_WIDTH_DEFAULT), 20), 120)
-    title = display_name(p['role'], session, p['card'], a.title, width)
+    title = display_name(p['role'], session, p['card'], a.title, title_width(pp))
     bundle_path = pp.bundles / (session + '.md')
     settings_path = pp.launch / (session + '.settings.json')
     if not bres['ok']:

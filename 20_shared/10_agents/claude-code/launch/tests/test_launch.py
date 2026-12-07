@@ -131,7 +131,7 @@ def test_remote_control_default_for_lead_sub_lead_worker_reviewer(root):
     code, out = run(root, 'worker', '--card', str(c), '--type', 'builder', '--dry-run')
     assert code == 0 and '--remote-control builder-L0002' in out, out
     code, out = run(root, 'reviewer', '--card', str(c), '--dry-run')
-    assert code == 0 and '--remote-control rv-L0002' in out, out
+    assert code == 0 and '--remote-control rev-L0002' in out, out
     code, out = run(root, 'worker', '--card', str(c), '--no-remote', '--dry-run')
     assert code == 0 and '--remote-control' not in out, out
     code, out = run(root, 'reviewer', '--card', str(c), '--no-remote', '--dry-run')
@@ -156,7 +156,7 @@ def test_reviewer_first_line_and_card_sections(root):
     c = card(root)
     code, out = run(root, 'worker', '--card', str(c), '--type', 'reviewer', '--dry-run')
     assert code == 0, out
-    assert 'role=reviewer' in out and '--remote-control rv-L0002' in out and '照 State 的 Next' not in out
+    assert 'role=reviewer' in out and '--remote-control rev-L0002' in out and '照 State 的 Next' not in out
     assert '審這張卡：20_shared/20_work/cards/L0002_demo.md。只看 Done when、Scope 與實物；不讀 Log 與 worker 的過程' in out
     assert '20_shared/20_work/cards/reviews/L0002.md' in out
 
@@ -296,15 +296,21 @@ def test_second_launch_gets_a_new_name_and_resume_keeps_it(root):
     assert 'name=worker-L0002' in out and '--resume abc-123' in out and '由看門或啟動器重開' in out
 
 
-def test_sub_lead_name_is_sl_plus_card_id(root):
-    # sub-lead session names are sl-<card id> (window title width); card file keeps lead-<scope>
+def test_sub_lead_name_is_sub_line_term(root):
+    # sub-lead session names are sub-<card short name without lead->-<term> (maintainer 2026-12-07)
     p = root / '20_shared/20_work/cards/L0007_lead-travel.md'
     p.write_text(CARD.format(owner='').replace('id: L0002', 'id: L0007').replace('kind: task', 'kind: lead'), encoding='utf-8')
     code, out = run(root, 'sub-lead', '--card', str(p), '--no-remote', '--dry-run')
-    assert code == 0 and 'name=sl-L0007' in out, out
+    assert code == 0 and 'name=sub-travel-1' in out, out
+    launch_dir = root / '20_shared/20_work/usage/launch'
+    launch_dir.mkdir(parents=True, exist_ok=True)
+    for n in (1, 2):  # earlier terms leave launch records
+        (launch_dir / ('sub-travel-%d.json' % n)).write_text('{}', encoding='utf-8')
+    code, out = run(root, 'sub-lead', '--card', str(p), '--no-remote', '--dry-run')
+    assert code == 0 and 'name=sub-travel-3' in out, out
     c = card(root)
     code, out = run(root, 'sub-lead', '--card', str(c), '--no-remote', '--dry-run')
-    assert code == 0 and 'name=sl-L0002' in out, out
+    assert code == 0 and 'name=sub-demo-1' in out, out
 
 
 def test_refusals(root):
@@ -679,13 +685,13 @@ def test_window_title(root, tmp_path, monkeypatch):
     # no role prefix (the inner '：' stays); cut with '…' to width 40
     assert t == 'builder-L0040｜降低對話用量：State 單欄…' and mod.text_width(t) == 40
     sub = {'meta': {'title': 'sub-lead：白天慢推待辦（用量檢討改法、未收的卡、例行、待決整理）'}}
-    t = mod.window_title('sub-lead', 'sl-L0680', sub)
-    assert t == 'sl-L0680｜白天慢推待辦（用量檢討改法、…' and mod.text_width(t) == 39
+    t = mod.window_title('sub-lead', 'sub-day-todo-1', sub)
+    assert t == 'sub-day-todo-1｜白天慢推待辦（用量檢討…' and mod.text_width(t) == 39
     assert mod.window_title('lead', 'lead95', {'meta': {'title': 'steward: 急迫＋日常線'}}) == 'lead95｜急迫＋日常線'
     assert mod.window_title('worker', 'b', {'meta': {'title': 'API：說明'}}) == 'b｜API：說明'
     assert mod.window_title('worker', 'b', sub, width=12) == 'b｜白天慢推…'
     assert mod.window_title('lead', 'lead', {'meta': {'title': 'lead'}}) == 'lead'
-    assert mod.window_title('reviewer', 'rv-L0040', None) == 'rv-L0040'
+    assert mod.window_title('reviewer', 'rev-L0040', None) == 'rev-L0040'
     assert mod.window_title('worker', 'b', c, 'x;y') == 'x y'
     calls = []
     monkeypatch.setattr(mod.subprocess, 'Popen', lambda cmd, **kw: calls.append(cmd))

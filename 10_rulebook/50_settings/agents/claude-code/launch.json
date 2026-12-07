@@ -161,7 +161,7 @@
       "id": "claude-code.launch.session_name",
       "name": "Session name",
       "kind": "value",
-      "value": "lead｜sl-<卡號>｜rv-<卡號>｜<型>-<卡號>；重名加 -2、-3",
+      "value": "lead｜sub-<線名>-<任次>｜rev-<卡號>｜<型>-<卡號>；重名加 -2、-3",
       "status": "applied",
       "implements": "",
       "where": [

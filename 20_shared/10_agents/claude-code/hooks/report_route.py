@@ -1,4 +1,4 @@
-# 用途：回報收件者檢查（由 pay_guard.py 在同一個行程內呼叫）。worker、reviewer、sub-lead 用 SendMessage 送給 lead 名（角色名 lead、lead<數字>、lead-<數字>）或 sub-lead 名（sl-<卡號>[-n]；舊式 sub-lead-<範圍>[-n] 照認）但不是該卡現任 owner 時：reroute 給改送現任的 tool_input，decide 給擋下理由並提示現任
+# 用途：回報收件者檢查（由 pay_guard.py 在同一個行程內呼叫）。worker、reviewer、sub-lead 用 SendMessage 送給 lead 名（角色名 lead、lead<數字>、lead-<數字>）或 sub-lead 名（sub-<線名>-<任次>；舊式 sub-lead-<範圍>[-n] 照認）但不是該卡現任 owner 時：reroute 給改送現任的 tool_input，decide 給擋下理由並提示現任
 # 用法：pay_guard.py 呼叫 reroute(payload, pp, role) 或 decide(payload, pp, role)；角色設定檔 PreToolUse 的 matcher 要含 SendMessage
 # 結束碼：無（零件）；reroute 回傳新 tool_input 或 None，decide 回傳擋下理由字串或 None；lead 名在 <id>_lead.md 缺或 owner 空時擋；sub-lead 卡或 owner 找不到時放行
 import re
@@ -9,8 +9,8 @@ import common
 ROLES = ('worker', 'reviewer', 'sub-lead')
 ROLE_NAME = 'lead'  # the role, not a session; always means the lead card's current owner
 LEAD_NAME = re.compile(r'lead(?:-?\d+)?', re.I)  # launch.py pick_name numbers 'lead-2', --name gives 'lead<N>'
-SUB_LEAD_PREFIX = 'sub-lead-'  # old form sub-lead-<scope>; launch.py now names sl-<card id>
-SUB_LEAD_NAME = re.compile(r'(?:sub-lead|sl)-[a-z0-9][a-z0-9-]*', re.I)
+SUB_LEAD_PREFIXES = ('sub-lead-', 'sub-')  # old sub-lead-<scope>[-n]; launch.py now names sub-<line>-<term>
+SUB_LEAD_NAME = re.compile(r'sub-[a-z0-9][a-z0-9-]*', re.I)
 
 
 def _cards(pp):
@@ -36,19 +36,19 @@ def current_lead(pp):
 
 
 def sub_lead_card(pp, name):
-    """Card of sub-lead session `name`: its launch record's card, else the kind-lead card whose id (sl-<id>[-n])
-    or short name (old sub-lead-<scope>[-n]) the name carries."""
+    """Card of sub-lead session `name`: its launch record's card, else the kind-lead card whose short name
+    (lead-<line> or <line>) the name carries: sub-<line>-<term>, old sub-lead-<scope>[-n]."""
     rec = common.read_json(common.launch_file(pp, name)) or {}
     found = []
     if isinstance(rec.get('card'), str) and rec['card'].strip():
         found.append(pp.cards / Path(rec['card'].strip()).name)
-    if name.lower().startswith(SUB_LEAD_PREFIX):
-        scope = name[len(SUB_LEAD_PREFIX):].lower()
-        shorts = {scope, 'lead-' + scope, re.sub(r'-\d+$', '', scope), 'lead-' + re.sub(r'-\d+$', '', scope)}
-        found += [p for p in _cards(pp) if common.card_short(p) in shorts]
-    else:
-        cid = re.sub(r'-\d+$', '', name.split('-', 1)[1]).lower()
-        found += [p for p in _cards(pp) if p.stem.split('_', 1)[0].lower() == cid]
+    shorts = set()
+    for prefix in SUB_LEAD_PREFIXES:
+        if name.lower().startswith(prefix):
+            scope = name[len(prefix):].lower()
+            line = re.sub(r'-\d+$', '', scope)
+            shorts |= {scope, 'lead-' + scope, line, 'lead-' + line}
+    found += [p for p in _cards(pp) if common.card_short(p) in shorts]
     for p in found:
         card = common.read_card(p)
         if card and common.card_field(card, 'kind') == 'lead':

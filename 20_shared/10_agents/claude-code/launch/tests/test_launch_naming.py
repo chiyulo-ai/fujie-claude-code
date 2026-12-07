@@ -50,9 +50,10 @@ def test_name_format_warns_only(root):
                       (('worker', '--card', str(c), '--name', 'builder-L0002-2'), False),
                       (('worker', '--card', str(c), '--type', 'operator', '--name', 'builder-L0002'), True),
                       (('worker', '--card', str(c), '--name', 'builder-L0003'), True),
-                      (('reviewer', '--card', str(c), '--name', 'rv-L0002-3'), False),
+                      (('reviewer', '--card', str(c), '--name', 'rev-L0002-3'), False),
                       (('reviewer', '--card', str(c), '--name', 'reviewer-L0002'), True),
-                      (('sub-lead', '--card', str(c), '--name', 'sl-L0002'), False),
+                      (('sub-lead', '--card', str(c), '--name', 'sub-demo-2'), False),
+                      (('sub-lead', '--card', str(c), '--name', 'sub-demo'), True),
                       (('sub-lead', '--card', str(c), '--name', 'sub-lead-demo'), True),
                       (('sub-lead', '--card', str(c), '--name', 'lead-demo'), True),
                       (('lead', '--name', 'lead64'), False),
@@ -68,10 +69,20 @@ def test_name_formats_fixed_values():
     spec = importlib.util.spec_from_file_location('launch_mod_names', LAUNCH / 'launch.py')
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    assert mod.NAME_FORMATS == {'lead': r'lead\d*', 'sub-lead': r'sl-{cid}(-\d+)?',
-                                'worker': r'{wtype}-{cid}(-\d+)?', 'reviewer': r'rv-{cid}(-\d+)?'}
-    assert mod.NAME_TAGS == {'sub-lead': 'sl', 'reviewer': 'rv'}
+    assert mod.NAME_FORMATS == {'lead': r'lead\d*', 'sub-lead': r'sub-{line}-\d+',
+                                'worker': r'{wtype}-{cid}(-\d+)?', 'reviewer': r'rev-{cid}(-\d+)?'}
+    assert mod.NAME_TAGS == {'sub-lead': 'sub', 'reviewer': 'rev'}
     assert mod.TITLE_WIDTH_DEFAULT == 40
+    assert mod.TITLE_WIDTH_RANGE == (20, 120)
+
+
+def test_title_width_clamped(monkeypatch):
+    spec = importlib.util.spec_from_file_location('launch_mod_width', LAUNCH / 'launch.py')
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    for value, want in ((None, 40), ('abc', 40), (5, 20), (20, 20), (33, 33), (120, 120), (500, 120)):
+        monkeypatch.setattr(mod.common, 'get_setting', lambda pp, sid, default=None, v=value: default if v is None else v)
+        assert mod.title_width(None) == want, value
 
 
 def test_relaunch_keeps_dead_owner_name(root):
@@ -127,7 +138,7 @@ def test_remote_name_equals_window_title(root):
     c = card(root, owner='')
     for args, session, title in ((('lead',), 'lead1', 'lead1'),
                                  (('worker', '--card', str(c)), 'builder-L0002', 'builder-L0002｜demo'),
-                                 (('reviewer', '--card', str(c)), 'rv-L0002', 'rv-L0002｜demo')):
+                                 (('reviewer', '--card', str(c)), 'rev-L0002', 'rev-L0002｜demo')):
         code, out = run(root, *args, '--force-owner', '--dry-run')
         assert code == 0, out
         assert dry_names(out) == (title, session, title), out
@@ -145,7 +156,7 @@ def test_remote_name_negative(root):
     assert remote != name and name == 'builder-L0002', out
     # ';' is replaced in both, since wt.exe splits on it
     code, out = run(root, 'reviewer', '--card', str(c), '--title', 'a;b', '--dry-run')
-    assert code == 0 and dry_names(out) == ('a b', 'rv-L0002', 'a b'), out
+    assert code == 0 and dry_names(out) == ('a b', 'rev-L0002', 'a b'), out
 
 
 def test_build_argv_remote_name_default():

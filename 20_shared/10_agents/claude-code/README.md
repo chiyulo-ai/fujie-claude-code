@@ -44,7 +44,7 @@ python 20_shared\10_agents\claude-code\launch\launch.py <角色> [--card <路徑
   1. 找根：從自己的位置往上，找同時有 `10_rulebook` 與 `20_shared` 的夾。
   2. 卡：路徑或卡號；卡的 `owner` 是空的就填 session 名並在 Log 記 1 行（reviewer、baseline 不填）。
   3. 等級：卡的 `tier`（lead 不看卡）→ 角色檔的 `tier` → 設定 `common.models.role_tiers` → 內建。型號讀設定 `claude-code.models.<等級>`；讀不到用內建別名並警告。
-  4. session 名：給了就照用；沒給：lead＝`lead`，sub-lead＝`sl-<卡號>`，reviewer＝`rv-<卡號>`，其餘＝`<型>-<卡號>`（舊式 `sub-lead-<範圍>`、`reviewer-<卡號>` 回報改道照認）；名字用過就加 `-2`、`-3`。
+  4. session 名：給了就照用；沒給：lead＝`lead`，sub-lead＝`sub-<線名>-<任次>`（線名＝卡短名去 `lead-`，任次從 1 起、取第 1 個沒用過的；`--resume` 取最後 1 任），reviewer＝`rev-<卡號>`，其餘＝`<型>-<卡號>`（舊式 `sub-lead-<範圍>`、`reviewer-<卡號>` 回報改道、關閉照認）；reviewer、worker 名字用過就加 `-2`、`-3`。
   5. 開場包：`cli/bundle/bundle.py` 組到 `usage/bundles/<名>.md`；超過上限就不開（`--resume` 時沿用上次的）。另組 `bundles/baseline.md` 給子代理。
   6. 設定檔：把角色設定檔的 `${CLAUDE_PROJECT_DIR}` 換成根的絕對路徑、`python` 換成目前的直譯器、保險絲照設定 `common.session.compact_fuse`，寫到 `usage/launch/<名>.settings.json`。
   7. 指令：`claude --append-system-prompt-file <開場包> --settings <設定檔> --model <型號> --effort <effort> --permission-mode auto --name <名> [--remote-control <名>] [--resume <id>] "<首句>"`。不用 `-p`。
