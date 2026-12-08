@@ -212,6 +212,20 @@ def test_write_outside_root(root, data, tmp_path):
     assert hit(root, data, 'lead', 'Write', file_path=str(Path(tempfile.gettempdir()) / 'ai-test' / 'a.txt')) is None
 
 
+@pytest.mark.parametrize('role', ['lead', 'worker'])
+def test_archive_write(root, data, role):
+    """lc-16 (W1017): file tools and shell writes into 90_archive are blocked; reading and copying out pass."""
+    arc = root / '90_archive' / 'old' / 'a.md'
+    assert hit(root, data, role, 'Edit', file_path=str(arc)) == 'archive-write'
+    assert hit(root, data, role, 'Write', file_path=str(arc)) == 'archive-write'
+    assert hit(root, data, role, 'Read', file_path=str(arc)) is None
+    assert hit(root, data, role, 'Write', file_path=str(root / '30_workspace' / 'a.md')) is None
+    assert hit(root, data, role, 'PowerShell', command='Move-Item 90_archive\\old 30_workspace\\x') == 'archive-write'
+    assert hit(root, data, role, 'PowerShell', command='Copy-Item 90_archive\\old\\a.md 30_workspace\\a.md') is None
+    assert hit(root, data, role, 'PowerShell',
+               command='python 20_shared/30_tools/cli/archive/archive.py run --apply') is None
+
+
 def outside_guard(data):
     item = next(i for i in data['items'] if i['id'] == 'outside-root-write')
     return item['guard'][0]
