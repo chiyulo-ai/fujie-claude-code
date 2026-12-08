@@ -284,6 +284,20 @@ def test_rule9_loop_cap_releases_and_logs(root):
     assert 'stop_gate' in pp_of(root).blocked.read_text(encoding='utf-8')
 
 
+def test_rule9b_cancelled_running_card_wakes_blocked_lead_once(root):
+    # W1016: cancel is closed like done; a blocked lead whose Running card was cancelled is judged again, once
+    lead = 'lead1'
+    make_card(root, name='L0001_lead.md', kind='lead', status='blocked', owner=lead, next='整理報告',
+              running='L0002 worker-L0002 01:00')
+    make_card(root, name='L0002_task.md', status='cancel', owner='worker-L0002')
+    pp = pp_of(root)
+    common.write_json(common.session_file(pp, lead), dict(session=lead))
+    block, rule, reason, upd = m.decide(pp, {}, lead, 'lead', NOW)
+    assert (block, rule) == (True, '9b') and 'L0002 已交件或取消' in reason and '整理報告' in reason
+    common.write_json(common.session_file(pp, lead), dict(session=lead, **upd))
+    assert m.decide(pp, {}, lead, 'lead', NOW)[1] != '9b'
+
+
 def test_rule10_status_not_doing(root):
     make_card(root, status='review')
     assert run(root)[:2] == (False, '10')

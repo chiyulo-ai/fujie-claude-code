@@ -46,7 +46,8 @@ FINAL_REGEX_KEY = 'common.reply.worker_final_regex'
 # again once a Running card reported or Waiting ran out (9b); a worker may not stop while its own card is todo (9t)
 CARD_ID_RE = re.compile(r'(?<![A-Za-z0-9])([A-Z]\d{4})(?!\d)')
 ACTIVE_STATUS = ('doing', 'todo')
-REPORTED_STATUS = ('review', 'done', 'blocked', 'failed')
+# cancel: closed like done (card.py CLOSED, S-1); a cancelled Running card also wakes a blocked lead (9b)
+REPORTED_STATUS = ('review', 'done', 'blocked', 'failed', 'cancel')
 
 
 def find_card(pp, session):
@@ -433,7 +434,7 @@ def decide(pp, payload, session, role, ref=None):
             rkey = items_key(items, reported)
             if sess.get('rejudge_key') != rkey:
                 upd['rejudge_key'] = rkey
-                trigger = ('%s 已交件' % '、'.join(reported)) if reported else (why or 'Waiting 沒寫')
+                trigger = ('%s 已交件或取消' %'、'.join(reported)) if reported else (why or 'Waiting 沒寫')
                 return True, '9b', ('卡 %s 是 blocked，但%s，Next 還有可做的項：%s。重新判定：能做就把 status 改回 doing '
                                     '接著做；真的做不了，把該項寫明遭擋原因或移進 Open。') % (shown, trigger, doable[0][:120]), upd
     # 5 waiting, with a deadline, target still there
