@@ -688,23 +688,30 @@ def session_safe(seg):
 
 
 QUOTED_TEXT_IDS = ('push', 'session-open')   # W1045 G4: quoted argument text never starts a command segment
-# Segments whose quoted words may still run: git (alias.x="!git push"), and launchers that take a command
-# line as one argument. Shells, Start-Process, xargs and the like already keep the whole command raw.
-QUOTED_RUNS = {'git', 'wt', 'env', 'nohup', 'timeout', 'nice', 'setsid', 'stdbuf', 'script', 'tmux', 'screen',
-               'conhost', 'mintty'}
+# Fail-closed allowlist: only these never run an argument as a command line. Any other command (git aliases,
+# flock -c, runuser -c, npm exec -c, nodemon --exec, ...) keeps its quoted words visible.
+QUOTED_SAFE = {'echo', 'printf', 'write-output', 'write-host', 'grep', 'egrep', 'fgrep', 'rg', 'findstr',
+               'select-string', 'sls'}
+# A script file run by an interpreter (python tool.py --log "...") reads its arguments as data to this guard,
+# same as any command the script runs itself; inline code (-c, -e, stdin) is already kept raw by runs_strings.
+SCRIPT_FILE = re.compile(r'(?i)\.(?:py|pyw|js|mjs|cjs|ts|pl|rb|php|lua|r)$')
 
 
 def quoted_text(segs):
-    """Spans of quoted words holding a space or a separator that are not their segment's command word: text
-    such as --msg "... git push" (W1045 G4). A one-word quoted subcommand (git "push") stays visible."""
+    """Spans of quoted words holding a space or a separator, in segments whose command is known not to run
+    them: text such as --msg "... git push" (W1045 G4)."""
     out = []
     for seg in segs:
         k = 0
         while k < len(seg) and seg[k].bare and (re.match(r'^[A-Za-z_]\w*=', seg[k].value) or seg[k].value in LEAD_WORDS):
             k += 1
-        if k >= len(seg) or strip_exe(base_name(seg[k].value)) in QUOTED_RUNS:
+        if k >= len(seg):
             continue
-        out += [(x.start, x.end) for x in seg[k + 1:] if x.quoted and re.search(r'[\s;&|]', x.value)]
+        name, args = command_of(seg)
+        first = strip_exe(base_name(seg[k].value)).lower()
+        if not (first in QUOTED_SAFE or (INTERPRETERS.match(first) and SCRIPT_FILE.search(name))):
+            continue
+        out += [(x.start, x.end) for x in args if x.quoted and re.search(r'[\s;&|]', x.value)]
     return out
 
 
@@ -1011,7 +1018,29 @@ SENSITIVE_AT = {
     '.credentials.json': r'(?i)\.claude[\\/]$',
     '.claude.json': r'(?i)(?:^~|\$\{?HOME\}?|\$env:(?:HOME|USERPROFILE)|USERPROFILE%?|[\\/]Users[\\/][^\\/]+)[\\/]$',
 }
-HOME_REF = re.compile(r'(?i)(?:^|[\s"\'=:;(])~(?=[\\/\s"\';)]|$)|\$\{?HOME\b|USERPROFILE|[\\/]Users[\\/]|[\\/]home[\\/]')
+HOME_REF = re.compile(r'(?i)(?:^|[\s"\'=:;(])~(?=[\\/\s"\';)]|$)|\$\{?HOME\b|USERPROFILE|HOMEDRIVE|HOMEPATH'
+                      r'|[\\/]Users[\\/]|[\\/]home[\\/]')
+CHDIR_RE = re.compile(r'(?i)(?:^|[\n;&|({`]|\b(?:then|do|else)\b)\s*(?:cd|chdir|pushd|popd|sl|set-location|push-location'
+                   r'|pop-location)(?=$|[\s;&|)}])([^\n;&|)}]*)')
+
+
+def cd_leaves_root(cmd, cwd, root):
+    """True unless every directory change in cmd provably stays inside root (W1045 review D1, fail-closed):
+    cd with no target, cd -, popd, ~, variables, .. and absolute paths outside root all count as leaving."""
+    for mt in CHDIR_RE.finditer(cmd):
+        words = [w for w in re.findall(r'"[^"]*"|\'[^\']*\'|\S+', mt.group(1))
+                 if not re.match(r'(?i)^-(?:path|literalpath|passthru|stackname)$', w)]
+        if not words:
+            return True
+        arg = words[0].strip('"\'')
+        if not arg or arg == '-' or re.search(r'[~$%`]|\.\.', arg):
+            return True
+        drive = re.match(r'^/([A-Za-z])(/|$)', arg)
+        if drive:
+            arg = drive.group(1) + ':/' + arg[3:]
+        if re.match(r'^(?:[A-Za-z]:|[\\/])', arg) and rel_posix(arg, root) is None:
+            return True
+    return False
 
 
 def _glob_at(prefix, part, home_risk):
@@ -1064,7 +1093,8 @@ def obscured_check(pp, data, payload, role_name):
     if tool not in SHELL_TOOLS or not isinstance(cmd, str) or not cmd:
         return None
     cwd = payload.get('cwd')
-    home_risk = not cwd or rel_posix(cwd, pp.root) is None or bool(HOME_REF.search(cmd))
+    home_risk = (not cwd or rel_posix(cwd, pp.root) is None or bool(HOME_REF.search(cmd))
+                 or cd_leaves_root(cmd, cwd, pp.root))
     text = resolve(cmd, home_risk)
     if text is not None:
         alt = dict(payload, tool_input=dict(payload.get('tool_input') or {}, command=text))

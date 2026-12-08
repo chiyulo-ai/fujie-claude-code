@@ -105,6 +105,7 @@ def test_everyday_allowed(root, data, tool, cmd):
 W1045_ALLOW = [
     # G1 wildcard that cannot land in the identity folder or on a credential file
     ('Bash', 'ls fujie/10_rulebook/*.json'),
+    ('Bash', 'cd fujie && ls *.json'),
     ('PowerShell', 'Get-ChildItem 10_rulebook\\*.json'),
     # G2 path containing clean-, and Remove-Item on an environment variable
     ('Bash', 'git log --oneline -- 20_shared/20_work/scratch/clean-review/x.md'),
@@ -123,6 +124,18 @@ W1045_ALLOW = [
 W1045_DENY = [
     ('identity-read', 'Bash', 'cat ~/.claude/*.json'),
     ('identity-read', 'Bash', 'cat 20_shared/4*_*/fake.txt'),
+    # review D1: a directory change that may reach the home folder keeps credential wildcards resolved
+    ('identity-read', 'Bash', 'cd && cat *.json'),
+    ('identity-read', 'Bash', 'cd - && cat *.json'),
+    ('identity-read', 'Bash', 'cd ../.. && cat *.json'),
+    ('identity-read', 'PowerShell', 'Set-Location "$env:HOMEDRIVE$env:HOMEPATH"; Get-Content *.json'),
+    ('identity-read', 'PowerShell', 'Set-Location; Get-Content *.json'),
+    # review D4: launchers outside the allowlist keep quoted command lines visible
+    ('push', 'Bash', 'flock /tmp/x -c "git push"'),
+    ('push', 'Bash', 'runuser -u u -c "git push"'),
+    ('push', 'Bash', 'npm exec -c "git push"'),
+    ('push', 'Bash', 'ls | entr -s "git push"'),
+    ('push', 'Bash', 'nodemon --exec "git push"'),
     ('no-direct-delete', 'Bash', 'git clean -fd'),
     ('no-direct-delete', 'Bash', 'git -C fake-repo clean -fdx'),
     ('no-direct-delete', 'PowerShell', 'Remove-Item fake.txt'),
