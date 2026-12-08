@@ -387,14 +387,15 @@ def decide(pp, payload, session, role, ref=None):
     period = '%s' % (int(common.epoch(reset5)) if reset5 else 'none')
     at_limit = any(p is not None and p >= stop_pct for p in (pct5, pct7)) or \
         (wind_down and pct5 is not None and pct5 >= wrap_pct)
-    # 4 quota at this period's limit: let go when State is current
+    # 4 quota at this period's limit: let go when State is current; 4s blocks once to write State first (rs-07),
+    # numbered apart from 7 (checkpoint, rs-06) so stop_gate.log maps each to its own rule
     if at_limit:
         if fresh:
             return False, '4', '額度到上限，State 是最新的', upd
         if sess.get('quota_block_key') == period:
             return False, '4', '額度到上限，已要求過寫 State', upd
         upd['quota_block_key'] = period
-        return True, '7', '額度已用到 %d%%。先把卡 %s 的 State 寫到最新並 commit，然後停；額度重設後照 Next 接著做。' % (
+        return True, '4s', '額度已用到 %d%%。先把卡 %s 的 State 寫到最新並 commit，然後停；額度重設後照 Next 接著做。' % (
             round(max(p for p in (pct5, pct7) if p is not None)), shown), upd
     # 4b lead / sub-lead: a Running card (or one marked checked_by: pending) reports partial / blocked / failed and
     # has no check card (B2). Block once per set of problems; rule 5 (Waiting) cannot let this one sleep.

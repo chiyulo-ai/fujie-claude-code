@@ -175,7 +175,7 @@ def test_rule4_quota_at_limit_state_stale_blocks_once(root):
     old(card)
     quota(root, five=99.5)
     block, rule, reason, upd = run(root)
-    assert block and rule == '7' and 'State' in reason
+    assert block and rule == '4s' and 'State' in reason   # W1056: numbered apart from 7 (rs-06)
     sess(root, **upd)
     assert run(root)[:2] == (False, '4')     # asked once already: do not spin at the limit
 

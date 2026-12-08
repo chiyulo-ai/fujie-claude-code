@@ -9,8 +9,8 @@ m = load('stop_gate')
 NOW = datetime(2026, 11, 22, 3, 0, 0)
 S = 'worker-L0001'
 # every rule number decide() / cap_repeats() can return; the fixture map is not the real one
-ALL_RULES = ['0', '0c', '1', '2', '3', '4', '4b', '5', '5p', '6', '7', '8', '8w', '9', '9b', '9t', '10']
-MAP = {'0': 'ex-18', '0c': 'an-07', '4b': 'wf-20', '6': 'ct-07', '7': 'rs-06', '8': 'an-03',
+ALL_RULES = ['0', '0c', '1', '2', '3', '4', '4b', '4s', '5', '5p', '6', '7', '8', '8w', '9', '9b', '9t', '10']
+MAP = {'0': 'ex-18', '0c': 'an-07', '4b': 'wf-20', '4s': 'rs-07', '6': 'ct-07', '7': 'rs-06', '8': 'an-03',
        '8w': 'an-14', '9': 'an-01', '9b': 'an-03'}
 
 
