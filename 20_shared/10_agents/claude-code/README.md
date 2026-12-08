@@ -95,7 +95,7 @@ python 20_shared\10_agents\claude-code\launch\launch.py <角色> [--card <路徑
 | `bundles/<名>.md`、`bundles/baseline.md` | 啟動器 | 開場包 |
 | `pause.flag` | `turn_line.py` | 1 行：時刻、session、原因。存在＝暫停。清掉時改名成 `pause.cleared` |
 | `blocked.log` | hook | 1 行 1 件，tab 分隔：時刻、session、來源（`pay_guard:<項目 id>`、`root_guard`、`report_route`、`permission_denied`、`stop_gate`）、工具、理由、內容（300 字內） |
-| `stop_gate.log` | `stop_gate.py` | 1 行 1 次判定：時刻、session、擋或放行、規則號、理由 |
+| `stop_gate.log` | `stop_gate.py` | 1 行 1 次判定：時刻、session、擋或放行、規則號、條號（`10_rulebook/enforcement.json` stop-gate 的 `subrules`；對不到寫 `-`；`<N>R` 用 N 的條號）、理由 |
 | `watch.log`、`watch.state.json` | 看門 | 每次執行的結果；各 session 的重開時刻 |
 
 紀錄檔在 `20_shared/20_work/records/raw/`：`<session>/<YYYYMMDD-HHMMSS>.md`（使用者每則原文；檔頭 `time`、`session`、`session_id`）、`<session>.last.md`（最後 1 則回覆，每次 Stop 覆寫）。

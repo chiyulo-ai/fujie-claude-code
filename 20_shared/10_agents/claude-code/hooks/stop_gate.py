@@ -44,6 +44,10 @@ FINAL_REGEX_KEY = 'common.reply.worker_final_regex'
 # rules 8w, 9b, 9t: a Next item naming a card on Running that is still doing /
 # todo is a wait, not blocked (8w asks for Waiting instead of status blocked); a blocked lead / sub-lead card is judged
 # again once a Running card reported or Waiting ran out (9b); a worker may not stop while its own card is todo (9t)
+# W1044 R2/M2: stop_gate.log column 5 is the rule id of the sub-rule; the map lives only in the
+# enforcement.json entry of this guard ("subrules"), "-" when unmapped or the file is unreadable
+REGISTRY_FILE = 'enforcement.json'
+REGISTRY_NAME = 'stop-gate'
 CARD_ID_RE = re.compile(r'(?<![A-Za-z0-9])([A-Z]\d{4})(?!\d)')
 ACTIVE_STATUS = ('doing', 'todo')
 # cancel: closed like done (card.py CLOSED, S-1); a cancelled Running card also wakes a blocked lead (9b)
@@ -534,6 +538,19 @@ def cap_repeats(pp, session, block, rule, reason, upd, ref):
     return False, rule + 'R', '同卡同規則連擋 %d 次，放行並記卡的 Open' % cap, upd
 
 
+def rule_id(pp, rule):
+    """Rule id of a sub-rule from the registry ("9R" counts as "9"); "-" when unmapped."""
+    try:
+        data = json.loads((pp.rulebook / REGISTRY_FILE).read_text(encoding='utf-8'))
+        entry = next(e for e in data['entries'] if isinstance(e, dict) and e.get('name') == REGISTRY_NAME)
+        sub = entry.get('subrules') or {}
+    except (OSError, ValueError, KeyError, TypeError, StopIteration, AttributeError):
+        return '-'
+    base = rule[:-1] if len(rule) > 1 and rule.endswith('R') else rule
+    v = sub.get(base) if isinstance(sub, dict) else None
+    return v if isinstance(v, str) and v else '-'
+
+
 def record(pp, session, block, rule, reason, upd, ref):
     def fn(d):
         d.update(upd)
@@ -546,7 +563,8 @@ def record(pp, session, block, rule, reason, upd, ref):
     common.update_json(common.session_file(pp, session), fn)
     try:
         with open(pp.usage / 'stop_gate.log', 'a', encoding='utf-8', newline='\n') as f:
-            f.write('%s\t%s\t%s\t規則 %s\t%s\n' % (common.iso(ref), session, '擋' if block else '放行', rule, reason[:160]))
+            f.write('%s\t%s\t%s\t規則 %s\t%s\t%s\n' % (common.iso(ref), session, '擋' if block else '放行', rule,
+                                                     rule_id(pp, rule), reason[:160]))
     except OSError:
         pass
 
