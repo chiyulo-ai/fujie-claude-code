@@ -687,6 +687,27 @@ def session_safe(seg):
     return any(v in ('--help', '-h') for v in bare) or (name == 'launch.py' and '--dry-run' in bare)
 
 
+QUOTED_TEXT_IDS = ('push', 'session-open')   # W1045 G4: quoted argument text never starts a command segment
+# Segments whose quoted words may still run: git (alias.x="!git push"), and launchers that take a command
+# line as one argument. Shells, Start-Process, xargs and the like already keep the whole command raw.
+QUOTED_RUNS = {'git', 'wt', 'env', 'nohup', 'timeout', 'nice', 'setsid', 'stdbuf', 'script', 'tmux', 'screen',
+               'conhost', 'mintty'}
+
+
+def quoted_text(segs):
+    """Spans of quoted words holding a space or a separator that are not their segment's command word: text
+    such as --msg "... git push" (W1045 G4). A one-word quoted subcommand (git "push") stays visible."""
+    out = []
+    for seg in segs:
+        k = 0
+        while k < len(seg) and seg[k].bare and (re.match(r'^[A-Za-z_]\w*=', seg[k].value) or seg[k].value in LEAD_WORDS):
+            k += 1
+        if k >= len(seg) or strip_exe(base_name(seg[k].value)) in QUOTED_RUNS:
+            continue
+        out += [(x.start, x.end) for x in seg[k + 1:] if x.quoted and re.search(r'[\s;&|]', x.value)]
+    return out
+
+
 def mask(cmd, spans):
     out, pos = [], 0
     for a, b in sorted(set(spans)):
@@ -722,6 +743,8 @@ class ShellView:
                 spans += [(x.start, x.end) for x in words if identity_ok(x.value)]
             elif gid == 'session-open':
                 spans += [(s[0].start, s[-1].end) for s in self.segs if session_safe(s)]
+            if gid in QUOTED_TEXT_IDS:
+                spans += quoted_text(self.segs)
             self.views[gid] = mask(self.cmd, spans)
         return self.views[gid]
 
@@ -979,7 +1002,31 @@ def _glob_name(pattern, names):
     return next((n for n in names if rx.match(n)), None)
 
 
-def resolve(cmd):
+# W1045 G1: a wildcard resolves to a sensitive name only where that name lives. The folders sit at
+# 20_shared/40_identity and usage/api-credit; the two credential files only in the home folder or ~/.claude.
+SENSITIVE_DIRS = ('40_identity', 'api-credit')
+SENSITIVE_AT = {
+    '40_identity': r'(?i)(?:^|[\\/])20_shared[\\/]$',
+    'api-credit': r'(?i)(?:^|[\\/])usage[\\/]$',
+    '.credentials.json': r'(?i)\.claude[\\/]$',
+    '.claude.json': r'(?i)(?:^~|\$\{?HOME\}?|\$env:(?:HOME|USERPROFILE)|USERPROFILE%?|[\\/]Users[\\/][^\\/]+)[\\/]$',
+}
+HOME_REF = re.compile(r'(?i)(?:^|[\s"\'=:;(])~(?=[\\/\s"\';)]|$)|\$\{?HOME\b|USERPROFILE|[\\/]Users[\\/]|[\\/]home[\\/]')
+
+
+def _glob_at(prefix, part, home_risk):
+    """Sensitive name the wildcard path part may reach under prefix (the path text before it), else None.
+    An empty or wildcard prefix depends on the working folder: folder names always count, credential files
+    only when home_risk (working folder outside the root, or the command names the home folder)."""
+    name = _glob_name(part, SENSITIVE_NAMES)
+    if not name:
+        return None
+    if re.search(r'[*?]', prefix) or not prefix.strip('./\\'):
+        return name if (home_risk or name in SENSITIVE_DIRS) else None
+    return name if re.search(SENSITIVE_AT[name], prefix) else None
+
+
+def resolve(cmd, home_risk=True):
     """The command with assignments applied and wildcards on sensitive names resolved; None when nothing changed."""
     names = {}
     for mt in ASSIGN_RE.finditer(cmd):
@@ -1003,7 +1050,8 @@ def resolve(cmd):
 
     def glob(mt):
         parts = re.split(r'([\\/])', mt.group(0))
-        return ''.join((_glob_name(x, SENSITIVE_NAMES) or x) if re.search(r'[*?]', x) else x for x in parts)
+        return ''.join((_glob_at(''.join(parts[:i]), x, home_risk) or x) if re.search(r'[*?]', x) else x
+                       for i, x in enumerate(parts))
 
     text = GLOB_TOKEN.sub(glob, text)
     return None if text == cmd else text
@@ -1015,16 +1063,64 @@ def obscured_check(pp, data, payload, role_name):
     cmd = (payload.get('tool_input') or {}).get('command')
     if tool not in SHELL_TOOLS or not isinstance(cmd, str) or not cmd:
         return None
-    text = resolve(cmd)
+    cwd = payload.get('cwd')
+    home_risk = not cwd or rel_posix(cwd, pp.root) is None or bool(HOME_REF.search(cmd))
+    text = resolve(cmd, home_risk)
     if text is not None:
         alt = dict(payload, tool_input=dict(payload.get('tool_input') or {}, command=text))
         hit = literal_check(pp, data, alt, role_name)
         if hit and hit[0].get('id') in REDLINE_IDS:
             return hit
-    dyn = DYNAMIC_PS if tool == 'PowerShell' else DYNAMIC_BASH
-    if dyn.search(text or cmd) or DYNAMIC_GIT.search(text or cmd):
-        return dict(OBSCURED), dict(OBSCURED_HINT)
+    if tool == 'PowerShell':
+        found = DYNAMIC_PS.search(text or cmd)
+    else:
+        found = DYNAMIC_BASH.search(bash_sq_mask(text or cmd, tool))
+    if found or DYNAMIC_GIT.search(bash_sq_mask(text or cmd, tool)):
+        return obscured_item(data)
     return None
+
+
+def obscured_item(data):
+    """(item, guard) for obscured-command: the denylist entry when registered there (W1045 G5), else the built-in."""
+    it = next((x for x in data.get('items', []) if x.get('id') == OBSCURED['id']), None)
+    if it is None:
+        return dict(OBSCURED), dict(OBSCURED_HINT)
+    return dict(it), {'hint': it.get('hint') or OBSCURED_HINT['hint']}
+
+
+def bash_sq_mask(cmd, tool):
+    """Bash command with single-quoted strings emptied: the shell expands nothing inside them, so awk '$1' or
+    sed 's/$x//' hides no target (W1045 G5). Unchanged when the command does not lex cleanly, runs inline code
+    (bash -c '...', python -c '...'), or holds a heredoc or $'...' (quoting this scan does not follow)."""
+    if tool != 'Bash' or '<<' in cmd or "$'" in cmd:
+        return cmd
+    segs = lex(cmd, tool)
+    if segs is None or runs_strings(segs):
+        return cmd
+    out, i, n, dq = [], 0, len(cmd), False
+    while i < n:
+        c = cmd[i]
+        if c == '\\' and i + 1 < n:
+            out.append(cmd[i:i + 2])
+            i += 2
+            continue
+        if c == '#' and not dq and (i == 0 or cmd[i - 1] in ' \t\n;&|('):
+            j = cmd.find('\n', i)
+            out.append(cmd[i:] if j < 0 else cmd[i:j])
+            i = n if j < 0 else j
+            continue
+        if c == '"':
+            dq = not dq
+        elif c == "'" and not dq:
+            j = cmd.find("'", i + 1)
+            if j < 0:
+                return cmd
+            out.append("''")
+            i = j + 1
+            continue
+        out.append(c)
+        i += 1
+    return ''.join(out)
 
 
 def check(pp, data, payload, role_name):

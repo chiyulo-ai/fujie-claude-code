@@ -101,6 +101,59 @@ def test_everyday_allowed(root, data, tool, cmd):
     assert hit(root, data, tool, command=cmd) is None, cmd
 
 
+# Card W1045: false blocks seen in blocked.log (allow) next to the real red line of the same item (still caught).
+W1045_ALLOW = [
+    # G1 wildcard that cannot land in the identity folder or on a credential file
+    ('Bash', 'ls fujie/10_rulebook/*.json'),
+    ('PowerShell', 'Get-ChildItem 10_rulebook\\*.json'),
+    # G2 path containing clean-, and Remove-Item on an environment variable
+    ('Bash', 'git log --oneline -- 20_shared/20_work/scratch/clean-review/x.md'),
+    ('Bash', 'git -C fake-repo log -1 && ls clean-up'),
+    ('PowerShell', 'Remove-Item "env:AI_ROLE"'),
+    ('PowerShell', 'Remove-Item env:AI_CARD -ErrorAction SilentlyContinue'),
+    # G4 the words only inside a quoted argument
+    ('Bash', 'python tool.py --log "commit 後再 git push"'),
+    ('PowerShell', 'git commit -m "note: git push later"'),
+    ('Bash', 'python tool.py --notes "下一步 python launch.py worker"'),
+    # G5 awk fields and a literal local variable
+    ('Bash', "awk '{print $1}' fake.txt"),
+    ('Bash', "awk -F, '$12==\"0\" || $10==\"0\"' fake.csv"),
+    ('Bash', "F=fake.txt && awk '{print length($0)}' $F"),
+]
+W1045_DENY = [
+    ('identity-read', 'Bash', 'cat ~/.claude/*.json'),
+    ('identity-read', 'Bash', 'cat 20_shared/4*_*/fake.txt'),
+    ('no-direct-delete', 'Bash', 'git clean -fd'),
+    ('no-direct-delete', 'Bash', 'git -C fake-repo clean -fdx'),
+    ('no-direct-delete', 'PowerShell', 'Remove-Item fake.txt'),
+    ('no-direct-delete', 'PowerShell', 'Remove-Item env:X; Remove-Item fake.txt'),
+    ('push', 'Bash', 'python tool.py --log "x" && git push'),
+    ('push', 'PowerShell', 'git -C fake-repo push origin main'),
+    ('session-open', 'Bash', 'python tool.py --notes "x" && python launch.py worker'),
+    ('session-open', 'Bash', 'bash -c "python launch.py worker"'),
+    ('obscured-command', 'Bash', "awk '{print $1}' fake.txt; $c -rf fake"),
+    ('obscured-command', 'Bash', "awk '{print $1}' fake.txt | $c -rf"),
+]
+
+
+@pytest.mark.parametrize('tool,cmd', W1045_ALLOW)
+def test_w1045_false_block_allowed(root, data, tool, cmd):
+    assert hit(root, data, tool, command=cmd) is None, cmd
+
+
+@pytest.mark.parametrize('want,tool,cmd', W1045_DENY)
+def test_w1045_red_line_still_caught(root, data, want, tool, cmd):
+    assert hit(root, data, tool, command=cmd) == want, cmd
+
+
+def test_w1045_obscured_registered(root, data):
+    it = [x for x in data['items'] if x['id'] == 'obscured-command']
+    assert len(it) == 1 and it[0]['guard'] == [] and it[0]['hint']
+    r = m.check(common.paths(root), data, {'tool_name': 'Bash', 'tool_input': {'command': '$c -rf fake'},
+                                           'cwd': str(root)}, 'worker')
+    assert r[0]['id'] == 'obscured-command' and r[0]['hint'] == it[0]['hint']
+
+
 def test_resolve():
     assert m.resolve('git status') is None
     assert m.resolve('v=push; git "$v"').lstrip('; ') == 'git ' + 'push'
