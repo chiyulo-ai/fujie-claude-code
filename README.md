@@ -58,7 +58,7 @@ fujie 是什麼、3 包（fujie、fujie-skeleton、本包）的對照，見 [fuj
    git commit -m "chore:setup-疊入 fujie-claude-code"
    ```
 5. 試跑啟動器（只印指令，不開視窗）：`python 20_shared/10_agents/claude-code/launch/launch.py lead --dry-run`
-6. 開 lead：雙擊 `20_shared\10_agents\claude-code\launch\lead.bat`。失敗時視窗會 `pause` 等按鍵，好讓你看錯誤；從腳本或別的 shell 呼叫時改用 `python 20_shared\10_agents\claude-code\launch\launch.py lead`，不會停住。
+6. 開 lead：雙擊 [`20_shared\10_agents\claude-code\launch\lead.bat`](20_shared/10_agents/claude-code/launch/lead.bat)。失敗時視窗會 `pause` 等按鍵，好讓你看錯誤；從腳本或別的 shell 呼叫時改用 `python 20_shared\10_agents\claude-code\launch\launch.py lead`，不會停住。
 
 ## 測試
 本包的測試要先疊進 fujie（選配安裝第 3 步），再在 fujie 根跑第 4 步的 `run_tests.py`。只 clone 本包、在本包根直接跑 pytest，會因缺主包的檔大量失敗，不代表壞掉。
