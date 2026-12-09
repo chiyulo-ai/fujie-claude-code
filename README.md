@@ -72,7 +72,7 @@ fujie 是什麼、3 包（fujie、fujie-skeleton、本包）的對照，見 [fuj
 ## 已知限制
 - 只支援 Windows（PowerShell 7、robocopy、`.bat`）。macOS、Linux 只用共用包，照共用包的 [`PORTING.md`](https://github.com/chiyulo-ai/fujie/blob/main/PORTING.md) 與 [「用別家 AI」](https://github.com/chiyulo-ai/fujie/blob/main/docs/REFERENCE.md#用別家-ai-other-vendors)（`docs/REFERENCE.md`）自己接啟動器。
 - `launch/launch.sh` 只是轉呼叫 `launch.py` 的 1 行殼，留給自己移植的人當起點（工具邏輯都寫在 Python，`.ps1`、`.sh` 只當啟動殼）；沒在 macOS、Linux 測過，不算支援。
-- hooks（含 `pay_guard.py` 的第 2 層守門）只掛在啟動器帶入的角色設定檔；不經啟動器直接開 `claude`，只有 [`.claude/settings.json`](.claude/settings.json) 的 deny（第 1 層），沒有 pay_guard、收工閘門與寫卡提醒。
+- 不經啟動器直接開 `claude`：有 [`.claude/settings.json`](.claude/settings.json) 的 deny（第 1 層）與 PreToolUse 的 `pay_guard.py`（第 2 層，只擋不注入）；沒有收工閘門、寫卡提醒與其他注入文字的 hooks（只掛在啟動器帶入的角色設定檔，pl-07 不准放專案設定）。此時角色名空白：只套 denylist 中 scope 含 all 或 roles、且 guard 沒限定角色的項。經啟動器開的 session 兩處都掛 pay_guard，同一個工具呼叫（`tool_use_id`）只第 1 個實例檢查，子代理額度只記 1 次。
 - 第 6 步開 lead 沒有自動驗證（會開真 session、花額度）。第 5 步乾跑由 `launch/tests/test_step5_dryrun.py` 驗（2026-12-10 fujie 9b1c9b1、本包 2fcd13e 實跑 4 項全過，9.63 秒）：本機 HEAD 乾淨 clone fujie 與本包到暫存夾、照第 1–4 步疊包（第 1、4 步的 `check.py`、`run_tests.py` 不跑），再跑乾跑比對指令旗標；claude 換成假檔，不連網。來源用環境變數 `FUJIE_SRC`、`FUJIE_CC_SRC`，沒給就找同一層的 `fujie`、`fujie-claude-code` git 夾，找不到就略過。第 1 次照做時，仍先跑第 5 步看印出的指令，再開 lead。
 - 角色設定檔（`launch/settings/*.settings.json`）只擋付費網域的 WebFetch，其餘網域可讀；規章權限表的 Rule of Two 欄只記錄不擋。點名公司區或個人區的卡，不要同時要它讀外部網頁。
 
