@@ -689,7 +689,7 @@ def test_window_title(root, tmp_path, monkeypatch):
     assert t == 'sub-day-todo-1｜白天慢推待辦（用量檢討…' and mod.text_width(t) == 39
     assert mod.window_title('lead', 'lead95', {'meta': {'title': 'steward: 急迫＋日常線'}}) == 'lead95｜急迫＋日常線'
     assert mod.window_title('worker', 'b', {'meta': {'title': 'API：說明'}}) == 'b｜API：說明'
-    # only role words are dropped; a lowercase topic word stays (cards L0025, L0300)
+    # only role words are dropped; a lowercase topic word stays
     for topic in ('session-stop：關 session', 'patch：套回', 'c：d'):
         assert mod.window_title('worker', 'b', {'meta': {'title': topic}}) == 'b｜' + topic
     roles = ('lead', 'sub-lead', 'steward', 'assistant', 'worker', 'reviewer', 'builder', 'designer', 'operator',

@@ -39,7 +39,7 @@ One section per release, newest first. Each has: changes, migration steps, known
 - 啟動器：視窗標題總寬限 40（可調 20–120）；sub-lead 的 session 名改 `sub-<線名>-<任次>`、reviewer 改 `rev-<卡號>`，設定 `session_name` 範例同步；`report_route.py` 認新名。原因：工作列放不下長標題；同一條線換人時舊名看不出第幾任。
 - 啟動器：標題開頭只去掉角色字（如 `sub-lead：`、`steward:`），`session-stop：` 這類主題字保留；lead 設定裡關 sub-lead 的說明改寫成新名 `sub-`。原因：原本凡是小寫字加冒號都去掉，誤刪主題字。
 - 啟動器：加 `--no-rulebook`，用 baseline 角色開 1 個不帶規章、開場包與卡的 session，供自由審查；拿掉讀規章的 3 個 hook，deny 與 `pay_guard` 照掛。原因：要請 AI 不照本規章、從外部角度審查時，原本只能開沒有守門的 `claude`。
-- 啟動器：角色設定檔的保護路徑 deny 改用 `${AI_ROOT_ANCHOR}`，開 session 時換成 repo 根的絕對形式；`launch.py` 與測試的範例路徑改成 `D:/repo`。原因：相對寫法在 session 換工作目錄後就對不上，保護路徑會漏擋；`check.py` stale-paths 會把範例 `C:/AI` 當成寫死的舊路徑。要搭配 fujie 同版的 `denylist.json`。
+- 啟動器：角色設定檔的保護路徑 deny 改用 `${AI_ROOT_ANCHOR}`，開 session 時換成 repo 根的絕對形式；`launch.py` 與測試的範例路徑改成不指本機的通用 repo 根。原因：相對寫法在 session 換工作目錄後就對不上，保護路徑會漏擋；`check.py` stale-paths 會把舊範例當成寫死的舊路徑。要搭配 fujie 同版的 `denylist.json`。
 - hooks：worker、reviewer 不交棒（交棒門檻回 None，設定 `limits.json` 拿掉這 2 個值）。原因：規章定這 2 個角色靠自動整理續跑，原本照 lead 的門檻提醒交棒，會叫它們做不該做的事。
 - hooks：每個擋下理由附 1 行「改法」。原因：只說擋下、不說怎麼改，AI 常換個寫法重送同一動作。
 - hooks：用電池時，開工的 CPU 門檻改用 `cpu_pct_battery`，電量到底線也擋開工。原因：插電與用電池共用 1 個門檻，用電池時開太多 session 會耗光電。

@@ -29,7 +29,7 @@ NAME_TAGS = {'sub-lead': 'sub', 'reviewer': 'rev'}
 TITLE_WIDTH_DEFAULT = 40
 TITLE_WIDTH_RANGE = (20, 120)
 # A leading role word plus colon ('sub-lead：', 'steward:') repeats the session name. Only these words: a topic word
-# such as 'session-stop：' or 'patch：' stays (card L0928 review). Roles of ROLES plus the files in 10_rulebook/60_roles.
+# such as 'session-stop：' or 'patch：' stays. Roles of ROLES plus the files in 10_rulebook/60_roles.
 ROLE_WORDS = ('lead', 'sub-lead', 'steward', 'assistant', 'worker', 'reviewer', 'builder', 'designer', 'operator',
               'publicist', 'researcher', 'writer')
 ROLE_PREFIX = re.compile(r'^(?:%s)\s*[：:]\s*' % '|'.join(sorted(map(re.escape, ROLE_WORDS), key=len, reverse=True)), re.I)
@@ -431,7 +431,7 @@ def strip_bare_hooks(settings):
 
 
 def root_anchor(posix_root):
-    """Permission-rule absolute form of a POSIX-style root: D:/repo -> //d/repo, /home/u/repo -> //home/u/repo."""
+    """Permission-rule absolute form of a POSIX-style root: d:/repo -> //d/repo, /srv/repo -> //srv/repo."""
     if re.match(r'^[A-Za-z]:/', posix_root):
         return '//' + posix_root[0].lower() + posix_root[2:]
     return '/' + posix_root

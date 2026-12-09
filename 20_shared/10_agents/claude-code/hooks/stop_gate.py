@@ -44,7 +44,7 @@ FINAL_REGEX_KEY = 'common.reply.worker_final_regex'
 # rules 8w, 9b, 9t: a Next item naming a card on Running that is still doing /
 # todo is a wait, not blocked (8w asks for Waiting instead of status blocked); a blocked lead / sub-lead card is judged
 # again once a Running card reported or Waiting ran out (9b); a worker may not stop while its own card is todo (9t)
-# W1044 R2/M2: stop_gate.log column 5 is the rule id of the sub-rule; the map lives only in the
+# stop_gate.log column 5 is the rule id of the sub-rule; the map lives only in the
 # enforcement.json entry of this guard ("subrules"), "-" when unmapped or the file is unreadable
 REGISTRY_FILE = 'enforcement.json'
 REGISTRY_NAME = 'stop-gate'

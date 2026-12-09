@@ -21,7 +21,7 @@ GRANT_HOURS = 24
 NAMED_GRANT_IDS = ('project-exceptions-edit',)
 NAMED_GRANT_LABELS = ('使用者同意', '使用者授權', 'user approved', 'user grant')
 HINT_MARK = '改法：'
-# Fallback fix line per denylist id, used only when the matched guard has no `hint` of its own (W0950).
+# Fallback fix line per denylist id, used only when the matched guard has no `hint` of its own.
 # The denylist lives in the core pack; move these into its guards' `hint` when that file is next edited.
 ID_HINTS = {
     'identity-read': '不讀機密本體；要用金鑰只寫路徑，看同名 *.label.md 取用途。',
@@ -687,7 +687,7 @@ def session_safe(seg):
     return any(v in ('--help', '-h') for v in bare) or (name == 'launch.py' and '--dry-run' in bare)
 
 
-QUOTED_TEXT_IDS = ('push', 'session-open')   # W1045 G4: quoted argument text never starts a command segment
+QUOTED_TEXT_IDS = ('push', 'session-open')   # quoted argument text never starts a command segment
 # Fail-closed allowlist: only these never run an argument as a command line. Any other command (git aliases,
 # flock -c, runuser -c, npm exec -c, nodemon --exec, ...) keeps its quoted words visible.
 QUOTED_SAFE = {'echo', 'printf', 'write-output', 'write-host', 'grep', 'egrep', 'fgrep', 'rg', 'findstr',
@@ -699,7 +699,7 @@ SCRIPT_FILE = re.compile(r'(?i)\.(?:py|pyw|js|mjs|cjs|ts|pl|rb|php|lua|r)$')
 
 def quoted_text(segs):
     """Spans of quoted words holding a space or a separator, in segments whose command is known not to run
-    them: text such as --msg "... git push" (W1045 G4)."""
+    them: text such as --msg "... git push"."""
     out = []
     for seg in segs:
         k = 0
@@ -1009,7 +1009,7 @@ def _glob_name(pattern, names):
     return next((n for n in names if rx.match(n)), None)
 
 
-# W1045 G1: a wildcard resolves to a sensitive name only where that name lives. The folders sit at
+# A wildcard resolves to a sensitive name only where that name lives. The folders sit at
 # 20_shared/40_identity and usage/api-credit; the two credential files only in the home folder or ~/.claude.
 SENSITIVE_DIRS = ('40_identity', 'api-credit')
 SENSITIVE_AT = {
@@ -1025,7 +1025,7 @@ CHDIR_RE = re.compile(r'(?i)(?:^|[\n;&|({`]|\b(?:then|do|else)\b)\s*(?:cd|chdir|
 
 
 def cd_leaves_root(cmd, cwd, root):
-    """True unless every directory change in cmd provably stays inside root (W1045 review D1, fail-closed):
+    """True unless every directory change in cmd provably stays inside root (fail-closed):
     cd with no target, cd -, popd, ~, variables, .. and absolute paths outside root all count as leaving."""
     for mt in CHDIR_RE.finditer(cmd):
         words = [w for w in re.findall(r'"[^"]*"|\'[^\']*\'|\S+', mt.group(1))
@@ -1111,7 +1111,7 @@ def obscured_check(pp, data, payload, role_name):
 
 
 def obscured_item(data):
-    """(item, guard) for obscured-command: the denylist entry when registered there (W1045 G5), else the built-in."""
+    """(item, guard) for obscured-command: the denylist entry when registered there, else the built-in."""
     it = next((x for x in data.get('items', []) if x.get('id') == OBSCURED['id']), None)
     if it is None:
         return dict(OBSCURED), dict(OBSCURED_HINT)
@@ -1120,7 +1120,7 @@ def obscured_item(data):
 
 def bash_sq_mask(cmd, tool):
     """Bash command with single-quoted strings emptied: the shell expands nothing inside them, so awk '$1' or
-    sed 's/$x//' hides no target (W1045 G5). Unchanged when the command does not lex cleanly, runs inline code
+    sed 's/$x//' hides no target. Unchanged when the command does not lex cleanly, runs inline code
     (bash -c '...', python -c '...'), or holds a heredoc or $'...' (quoting this scan does not follow)."""
     if tool != 'Bash' or '<<' in cmd or "$'" in cmd:
         return cmd
