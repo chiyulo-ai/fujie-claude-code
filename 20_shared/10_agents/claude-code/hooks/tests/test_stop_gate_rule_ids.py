@@ -1,4 +1,4 @@
-# stop_gate.log column 5 = rule id of the sub-rule, read from enforcement.json "subrules" (card W1044 R2/M2).
+# stop_gate.log column 5 = rule id of the sub-rule, read from enforcement.json "subrules".
 import json
 from datetime import datetime
 

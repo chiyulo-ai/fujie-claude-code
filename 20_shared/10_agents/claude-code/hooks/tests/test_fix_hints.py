@@ -1,4 +1,4 @@
-# W0950：擋下理由都附「改法：」1 行；pay_guard 在 guard 沒有 hint 時用 ID_HINTS，root_guard 附 HINT。
+# 擋下理由都附「改法：」1 行；pay_guard 在 guard 沒有 hint 時用 ID_HINTS，root_guard 附 HINT。
 import json
 from pathlib import Path
 

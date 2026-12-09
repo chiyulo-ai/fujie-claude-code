@@ -101,7 +101,7 @@ def test_everyday_allowed(root, data, tool, cmd):
     assert hit(root, data, tool, command=cmd) is None, cmd
 
 
-# Card W1045: false blocks seen in blocked.log (allow) next to the real red line of the same item (still caught).
+# False blocks seen in blocked.log (allow) next to the real red line of the same item (still caught).
 W1045_ALLOW = [
     # G1 wildcard that cannot land in the identity folder or on a credential file
     ('Bash', 'ls fujie/10_rulebook/*.json'),

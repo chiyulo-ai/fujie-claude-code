@@ -214,7 +214,7 @@ def test_write_outside_root(root, data, tmp_path):
 
 @pytest.mark.parametrize('role', ['lead', 'worker'])
 def test_archive_write(root, data, role):
-    """lc-16 (W1017): file tools and shell writes into 90_archive are blocked; reading and copying out pass."""
+    """lc-16: file tools and shell writes into 90_archive are blocked; reading and copying out pass."""
     arc = root / '90_archive' / 'old' / 'a.md'
     assert hit(root, data, role, 'Edit', file_path=str(arc)) == 'archive-write'
     assert hit(root, data, role, 'Write', file_path=str(arc)) == 'archive-write'

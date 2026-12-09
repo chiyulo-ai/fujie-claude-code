@@ -175,7 +175,7 @@ def test_rule4_quota_at_limit_state_stale_blocks_once(root):
     old(card)
     quota(root, five=99.5)
     block, rule, reason, upd = run(root)
-    assert block and rule == '4s' and 'State' in reason   # W1056: numbered apart from 7 (rs-06)
+    assert block and rule == '4s' and 'State' in reason   # numbered apart from 7 (rs-06)
     sess(root, **upd)
     assert run(root)[:2] == (False, '4')     # asked once already: do not spin at the limit
 
@@ -285,7 +285,7 @@ def test_rule9_loop_cap_releases_and_logs(root):
 
 
 def test_rule9b_cancelled_running_card_wakes_blocked_lead_once(root):
-    # W1016: cancel is closed like done; a blocked lead whose Running card was cancelled is judged again, once
+    # cancel is closed like done; a blocked lead whose Running card was cancelled is judged again, once
     lead = 'lead1'
     make_card(root, name='L0001_lead.md', kind='lead', status='blocked', owner=lead, next='整理報告',
               running='L0002 worker-L0002 01:00')
