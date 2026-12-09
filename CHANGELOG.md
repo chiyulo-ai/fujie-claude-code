@@ -46,6 +46,10 @@ One section per release, newest first. Each has: changes, migration steps, known
 - hooks：`stop_gate.py` Waiting 過期時提示轉 blocked 的指令（只提示，不改檔）；Running 上的卡取消時也重新判定，提示改「已交件或取消」；`stop_gate.log` 第 5 欄記規則條號；額度到上限的條號與 checkpoint 分開。原因：過期的等待原本只擋下、不給下一步；取消的卡原本卡住收工；log 看不出是哪一條擋的，2 種情況共用 1 個條號也分不出。
 - hooks：`pay_guard.py` 修 3 種誤擋：萬用字元只在可能落到身分夾或憑證檔時才擋；`push`、開 session 的判斷略過引號內的純文字參數（只限 echo、grep 這類與跑腳本檔）；Bash 單引號內（如 awk 的 `$1`）不算動態呼叫。`cd` 出 repo 根（無參數、`cd -`、含變數或 `..`、絕對路徑）照舊擋。原因：正常的搜尋、awk 指令遭當成紅線擋下；放寬時同步收緊 `cd`，避免借道漏過。另補封存夾寫入擋、讀與複製放行的測試。
 - `README.md` 縮短：「特點」段改成 1 句指到 fujie README，「方案一覽」併進開頭。原因：本包是選配層，介紹 fujie 的長段與主包重複，README 從 108 行減到 86 行。
+- hooks：新增 `subagent_quota.py`，worker、reviewer 可開子代理，由 `pay_guard.py` 的 `agent-quota` 加鎖檢查數量並記帳，SubagentStop 扣回；reviewer 角色設定檔不再 deny `Agent`，worker、reviewer 加 SubagentStop hook。原因：reviewer 原本不能開子代理，大檔只能自己讀；worker 開子代理原本沒有等級與數量上限；數量上限讀設定 `common.session.subagent_quota`，要搭配 fujie 同版的 `session.json`。
+- hooks：`activity_log.py` 在工具呼叫中距上次注入滿 5 分時，於 PostToolBatch 重附「現在」行，和沒寫卡提醒合成 1 則。原因：「現在」行只在使用者送訊息時注入，長時間施工後回覆首行時刻會落後。
+- 啟動器：卡的 Decisions 有使用者指明 sub-lead 等級、且高於卡檔頭等級時，`launch.py` 拒開並印要改的檔頭值。原因：原本那行只放行較高的檔頭等級，檔頭寫較低時照低等級開，違反使用者指明。
+- 測試：`test_launch.py` 角色設定檔斷言改成 worker、reviewer 多 SubagentStop、reviewer 可用 `Agent`。原因：角色設定檔已改，舊斷言沒跟上。
 
 ### 遷移步驟 Migration steps
 1. 在本包 `git pull`。

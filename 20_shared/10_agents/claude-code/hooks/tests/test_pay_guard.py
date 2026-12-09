@@ -199,7 +199,8 @@ def test_commit_denied_for_reviewer_only(root, data):
 
 
 def test_subagent_types(root, data):
-    assert hit(root, data, 'worker', 'Agent', subagent_type='Explore', prompt='x') is None
+    # worker now also needs `model` and the quota setting; counts are in test_subagent_quota.py
+    assert hit(root, data, 'worker', 'Agent', subagent_type='Explore', prompt='x') == 'subagent'
     assert hit(root, data, 'worker', 'Agent', subagent_type='general-purpose', prompt='x') == 'subagent'
     assert hit(root, data, 'worker', 'Agent', prompt='x') == 'subagent'
     assert hit(root, data, 'lead', 'Agent', subagent_type='general-purpose', prompt='x') is None

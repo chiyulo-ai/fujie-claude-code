@@ -1,4 +1,4 @@
-# 用途：活動紀錄 hook（PostToolUse、PostToolUseFailure、PostToolBatch、PermissionDenied、Stop、StopFailure）：蓋最後工具呼叫時刻、記遭擋的動作、Stop 時存最後一則回覆、連續多批沒寫卡時附 1 行提醒（PostToolBatch 計批）、單次輸出過大時附 1 行提醒
+# 用途：活動紀錄 hook（PostToolUse、PostToolUseFailure、PostToolBatch、PermissionDenied、Stop、StopFailure）：蓋最後工具呼叫時刻、記遭擋的動作、Stop 時存最後一則回覆、連續多批沒寫卡時附 1 行提醒（PostToolBatch 計批）、距上次注入滿 5 分時重附「現在」行（PostToolBatch）、單次輸出過大時附 1 行提醒
 # 用法：由角色設定檔的 hooks 呼叫；stdin 收 JSON；只有要提醒時才在 stdout 印 additionalContext
 # 結束碼：恆 0；任何錯誤靜默放行
 import json
@@ -15,6 +15,8 @@ SHELL_TOOLS = ('Bash', 'PowerShell')
 DEFAULT_REMINDER_CALLS = 10
 # Conservative guess, not measured (round3 Q8 option 2); tune after real outputs are measured.
 OUTPUT_WARN_CHARS = 25000
+# Re-inject 現在 after this many seconds without UserPromptSubmit; move to settings if it needs tuning.
+NOW_REFRESH_S = 300
 # card.py subcommands that write the card whose id follows them.
 CARD_CMD = r'card\.py[\'"]?\s+(?:--root\s+\S+\s+)?(?:do|state|log|accept|dispatch|reject|set)\s+%s(?![\w-])'
 
@@ -110,7 +112,7 @@ def output_size(p):
         return 0
 
 
-def on_batch(pp, p, session):
+def on_batch(pp, p, session, ref=None):
     """PostToolBatch: 1 count per batch of parallel calls, so a wide batch is not counted as many (synthesis 3.6)."""
     if common.is_subagent(p):
         return
@@ -123,14 +125,30 @@ def on_batch(pp, p, session):
     wrote = any(is_card_write(pp, {'tool_name': c.get('tool_name'), 'tool_input': c.get('tool_input'), 'cwd': p.get('cwd')})
                 for c in calls)
     box = {}
+    ref = ref or common.now()
 
     def fn(d):
         d['batches_since_card_write'] = 0 if wrote else int(d.get('batches_since_card_write') or 0) + 1
         box['n'] = d['batches_since_card_write']
+        if now_due(d, ref):
+            d['last_now_at'] = common.iso(ref)
+            box['now'] = True
     common.update_json(common.session_file(pp, session), fn)
     n = box.get('n', 0)
+    notes = []
+    if box.get('now'):
+        notes.append('現在 %s（%s）%s（工具呼叫中更新；回覆首行時刻照這行）' % (
+            ref.strftime('%Y-%m-%d'), common.WEEKDAY[ref.weekday()], ref.strftime('%H:%M')))
     if every > 0 and n and n % every == 0 and os.environ.get('AI_CARD'):
-        common.emit_context('PostToolBatch', '提醒：已連續 %d 批工具呼叫沒寫卡。到事件點（完成一項、派出或收回 worker、有事要使用者決定、開始超過 10 分鐘的步驟、交棒前）時，把 State 跟著當步的工具呼叫一起寫。' % n)
+        notes.append('提醒：已連續 %d 批工具呼叫沒寫卡。到事件點（完成一項、派出或收回 worker、有事要使用者決定、開始超過 10 分鐘的步驟、交棒前）時，把 State 跟著當步的工具呼叫一起寫。' % n)
+    if notes:
+        common.emit_context('PostToolBatch', '\n'.join(notes))
+
+
+def now_due(d, ref):
+    """The 現在 line is injected only on UserPromptSubmit; refresh it after NOW_REFRESH_S of tool batches."""
+    seen = [t for t in (common.parse_iso(d.get(k)) for k in ('last_prompt_at', 'last_now_at') if d.get(k)) if t]
+    return bool(seen) and (ref - max(seen)).total_seconds() >= NOW_REFRESH_S
 
 
 def on_denied(pp, p, session):
@@ -167,7 +185,7 @@ def main():
     if event in ('PostToolUse', 'PostToolUseFailure'):
         on_tool(pp, p, session, ref)
     elif event == 'PostToolBatch':
-        on_batch(pp, p, session)
+        on_batch(pp, p, session, ref)
     elif event == 'PermissionDenied':
         on_denied(pp, p, session)
     elif event == 'Stop' and not common.is_subagent(p):

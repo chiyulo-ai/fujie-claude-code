@@ -1193,6 +1193,12 @@ def literal_check(pp, data, payload, role_name):
             if kind_name not in g.get('allow', []):
                 return item, g
             continue
+        if kind == 'agent-quota':
+            import subagent_quota   # peer-tier cap, free tiers, model required
+            why = subagent_quota.decide(pp, payload, role_name, common.session_name(payload))
+            if why:
+                return item, dict(g, hint=why + g.get('hint', ''))
+            continue
         if kind == 'schedule-script':
             task = script_task(ti.get(g.get('field', 'command')), g.get('scripts'))
             if task and not schedule_consent(pp, task, g, role_name):

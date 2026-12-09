@@ -226,3 +226,30 @@ def test_no_deadline_reminder_for_worker(root):
     e = env(root)
     assert tool(root, e)[1] == ''   # worker gets neither the threshold nor the deadline reminder (ct-06)
     assert tool(root, e)[1] == ''
+
+# 現在 line goes stale during long tool runs without UserPromptSubmit.
+def test_batch_refreshes_now_after_5_minutes_since_prompt(root):
+    pp = common.paths(root)
+    common.write_json(common.session_file(pp, S), {'last_prompt_at': '2026-11-22T03:14:00'})
+    o = json.loads(batch(root, env(root), PS)[1])['hookSpecificOutput']
+    assert o['hookEventName'] == 'PostToolBatch' and '現在 2026-11-22（日）03:20' in o['additionalContext']
+    assert rec(root)['last_now_at'] == NOW
+
+
+def test_batch_no_now_within_5_minutes_or_without_base(root):
+    pp = common.paths(root)
+    assert batch(root, env(root), PS) == (0, '')                     # no prompt seen yet: silent
+    common.write_json(common.session_file(pp, S), {'last_prompt_at': '2026-11-22T03:16:00'})
+    assert batch(root, env(root), PS) == (0, '')
+    common.write_json(common.session_file(pp, S), {'last_prompt_at': '2026-11-22T03:00:00', 'last_now_at': '2026-11-22T03:17:00'})
+    assert batch(root, env(root), PS) == (0, '')                     # refreshed 3 minutes ago
+
+
+def test_batch_now_and_card_reminder_share_one_emit(root):
+    pp = common.paths(root)
+    card = make_card(root)
+    common.write_json(common.session_file(pp, S), {'last_prompt_at': '2026-11-22T03:00:00', 'batches_since_card_write': 9})
+    out = batch(root, env(root, card), PS)[1]
+    assert out.count('hookSpecificOutput') == 1
+    ctx = json.loads(out)['hookSpecificOutput']['additionalContext']
+    assert ctx.startswith('現在 2026-11-22') and '10 批' in ctx

@@ -464,7 +464,28 @@ def test_sub_lead_frontier_refused_unless_user_named_it(root):
     assert code == 0 and 'tier=frontier/medium' in out and '卡的 Decisions：- 2026-11-30 12:01 使用者指明' in out, out
     c.write_text(c.read_text(encoding='utf-8').replace('tier: frontier/medium', 'tier:'), encoding='utf-8')
     code, out = run(root, 'sub-lead', '--card', str(c), '--no-remote', '--dry-run')
+    # a user line above the picked tier now refuses instead of silently opening strong/medium
+    assert code == 1 and '低於卡的 Decisions 使用者指明的 frontier/medium' in out, out
+    c.write_text(c.read_text(encoding='utf-8').replace('- 2026-11-30 12:01 使用者指明：sub-lead 用 frontier（範圍 travel）\n', ''),
+                 encoding='utf-8')
+    code, out = run(root, 'sub-lead', '--card', str(c), '--no-remote', '--dry-run')
     assert code == 0 and 'tier=strong/medium' in out and 'DEFAULT_TIER[sub-lead]' in out, out
+
+
+def test_sub_lead_card_tier_below_user_named_tier_is_refused(root):
+    """Card said strong/medium, Decisions said 'User specified: sub-lead uses frontier'; it opened strong."""
+    c = card(root)
+    c.write_text(c.read_text(encoding='utf-8').replace('tier: standard/low', 'tier: strong/medium').replace(
+        '## Decisions\n', '## Decisions\n2026-12-09 17:32 2026-12-09 17:31 User specified: sub-lead uses frontier\n'), encoding='utf-8')
+    code, out = run(root, 'sub-lead', '--card', str(c), '--no-remote', '--dry-run')
+    assert code == 1 and '低於卡的 Decisions 使用者指明的 frontier/medium' in out and 'tier: frontier/medium' in out, out
+    assert not list((root / '20_shared/20_work/usage').rglob('*.json'))
+    c.write_text(c.read_text(encoding='utf-8').replace('tier: strong/medium', 'tier: frontier/medium'), encoding='utf-8')
+    code, out = run(root, 'sub-lead', '--card', str(c), '--no-remote', '--dry-run')
+    assert code == 0 and 'tier=frontier/medium' in out, out
+    c.write_text(c.read_text(encoding='utf-8').replace('tier: frontier/medium', 'tier: frontier/high'), encoding='utf-8')
+    code, out = run(root, 'sub-lead', '--card', str(c), '--no-remote', '--dry-run')
+    assert code == 0 and 'tier=frontier/high' in out, out   # a higher card tier the line covers still opens
 
 
 def test_rotation_fixed_values():
@@ -560,7 +581,7 @@ def test_role_settings_keys(role):
     assert 'defaultMode' not in s['permissions']          # the mode comes from --permission-mode auto
     assert set(s['hooks']) == {'SessionStart', 'PreCompact', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse',
                                'PostToolUseFailure', 'PostToolBatch', 'PermissionDenied', 'Stop', 'StopFailure',
-                               'SubagentStart'}
+                               'SubagentStart'} | ({'SubagentStop'} if role in ('worker', 'reviewer') else set())
     assert s['hooks']['SessionStart'][0]['matcher'] == 'compact'
     assert s['hooks']['PreCompact'][0]['matcher'] == 'auto'
     assert 'usage_statusline.py' in s['statusLine']['command']
@@ -570,8 +591,10 @@ def test_role_settings_hook_files_exist_and_match_across_roles():
     base = load('lead')
     for role in ROLES:
         s = load(role)
-        assert s['hooks'] == base['hooks'] and s['statusLine'] == base['statusLine']
-    for groups in base['hooks'].values():
+        # SubagentStop (subagent quota release) exists only for worker and reviewer
+        assert {k: v for k, v in s['hooks'].items() if k != 'SubagentStop'} == base['hooks'] and s['statusLine'] == base['statusLine']
+    assert load('worker')['hooks']['SubagentStop'] == load('reviewer')['hooks']['SubagentStop']
+    for groups in list(base['hooks'].values()) + [load('worker')['hooks']['SubagentStop']]:
         for g in groups:
             for h in g['hooks']:
                 assert h['type'] == 'command' and h['command'] == 'python'
@@ -586,7 +609,8 @@ def test_three_session_rules_only_for_lead_and_sub_lead():
         assert has == (role in ('lead', 'sub-lead'))
     assert 'PowerShell(python 20_shared\\10_agents\\claude-code\\launch\\launch.py*)' in load('worker')['permissions']['deny']
     assert 'PowerShell(python 20_shared\\10_agents\\claude-code\\launch\\launch.py*)' not in load('lead')['permissions']['deny']
-    assert 'PowerShell(git commit*)' in load('reviewer')['permissions']['deny'] and 'Agent' in load('reviewer')['permissions']['deny']
+    # reviewer may open subagents; pay_guard's agent-quota guard caps them
+    assert 'PowerShell(git commit*)' in load('reviewer')['permissions']['deny'] and 'Agent' not in load('reviewer')['permissions']['deny']
 
 
 def test_project_settings_are_protective_only():

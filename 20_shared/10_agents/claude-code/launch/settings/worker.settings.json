@@ -389,6 +389,20 @@
           }
         ]
       }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/20_shared/10_agents/claude-code/hooks/subagent_quota.py"
+            ],
+            "timeout": 10
+          }
+        ]
+      }
     ]
   }
 }

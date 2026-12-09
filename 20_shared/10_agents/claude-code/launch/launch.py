@@ -215,6 +215,17 @@ def sub_lead_tier_line(card, tier, effort):
     return None
 
 
+def sub_lead_named(card):
+    """(tier, effort or None, line) of the last user line naming a sub-lead tier in the card's Decisions, or None.
+    Before, that line only unlocked a higher card tier and never raised a lower one."""
+    got = None
+    for ln in ((card or {}).get('sections', {}).get('decisions') or '').splitlines():
+        m = SUB_LEAD_TIER_RE.match(ln)
+        if m:
+            got = (m.group(1), m.group(2), ln.strip())
+    return got
+
+
 def tier_above(tier, effort, base):
     """True when tier/effort ranks above base ('strong/medium'): tier first, then effort."""
     bt, be = parse_tier(base) or DEFAULT_TIER['sub-lead'].split('/')
@@ -273,6 +284,13 @@ def pick_tier(pp, role, card, rfile, warn, session=None):
             raise ValueError('%s 不能用 %s 級（rs-02；維護者 2026-11-30）：%s；改成 strong/medium 再開'
                              % (role, tier, src))
         if role == 'sub-lead':
+            named = sub_lead_named(card)
+            if named and tier_above(named[0], named[1] or effort, '%s/%s' % (tier, effort)):
+                want = named[0] + ('/' + named[1] if named[1] else '/' + effort)
+                path = rel(pp, card['path']) if card else '卡'
+                raise ValueError('sub-lead 等級 %s/%s（%s）低於卡的 Decisions 使用者指明的 %s（%s）：未開；'
+                                 '把 %s 檔頭改成 tier: %s 再照原指令重開；不照指明開就先問使用者'
+                                 % (tier, effort, src, want, named[2], path, want))
             base, base_src = sub_lead_base(pp)
             if tier_above(tier, effort, base):
                 line = sub_lead_tier_line(card, tier, effort)
