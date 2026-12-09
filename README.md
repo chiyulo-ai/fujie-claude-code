@@ -61,10 +61,10 @@ fujie 是什麼、3 包（fujie、fujie-skeleton、本包）的對照，見 [fuj
 ## 測試
 本包的測試要先疊進 fujie（選配安裝第 3 步），再在 fujie 根跑第 4 步的 `run_tests.py`。只 clone 本包、在本包根直接跑 pytest，會因缺主包的檔大量失敗，不代表壞掉。
 
-實測（2026-12-07；fujie f3fa4c9、本包 7376b2d；Windows 11、PowerShell 7、Python 3.14.5）：
-- `settings.py index --apply`、`settings.py check`：37 張子表、301 筆，OK
-- `check.py`：51 項，OK 50、WARN 0、FAIL 0、SKIP 1
-- `run_tests.py`：過 30、不過 0、略過 1（mic.test.mjs 要 Edge CDP），約 11 分
+實測（2026-12-09；fujie e3a07f4、本包 8685b3c；Windows 11、PowerShell 7、Python 3.14.5）：
+- `settings.py index --apply`、`settings.py check`：38 張子表、306 筆，OK
+- `check.py`：54 項，OK 50、WARN 2、FAIL 1、SKIP 1（FAIL 是 schedule：比對測試機本機排程，和本包無關；WARN 是 te-no-real-path 指 `launch/tests/test_launch_root_anchor.py` 的範例路徑 `D:/`、`/home/`，及其帶動的 warn-ratchet）
+- `run_tests.py`：過 32、不過 0、略過 1（mic.test.mjs 要 Edge CDP），約 15 分
 - 第 5 步乾跑：未跑（實跑環境的守門擋下），待使用者自行跑
 
 ## 已知限制
