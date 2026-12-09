@@ -39,12 +39,12 @@ One section per release, newest first. Each has: changes, migration steps, known
 - 啟動器：視窗標題總寬限 40（可調 20–120）；sub-lead 的 session 名改 `sub-<線名>-<任次>`、reviewer 改 `rev-<卡號>`，設定 `session_name` 範例同步；`report_route.py` 認新名。原因：工作列放不下長標題；同一條線換人時舊名看不出第幾任。
 - 啟動器：標題開頭只去掉角色字（如 `sub-lead：`、`steward:`），`session-stop：` 這類主題字保留；lead 設定裡關 sub-lead 的說明改寫成新名 `sub-`。原因：原本凡是小寫字加冒號都去掉，誤刪主題字。
 - 啟動器：加 `--no-rulebook`，用 baseline 角色開 1 個不帶規章、開場包與卡的 session，供自由審查；拿掉讀規章的 3 個 hook，deny 與 `pay_guard` 照掛。原因：要請 AI 不照本規章、從外部角度審查時，原本只能開沒有守門的 `claude`。
-- 啟動器：角色設定檔的保護路徑 deny 改用 `${AI_ROOT_ANCHOR}`，開 session 時換成 repo 根的絕對形式；`launch.py` 與測試的範例路徑改成 `D:/repo`。原因：相對寫法在 session 換工作目錄後就對不上，保護路徑會漏擋；範例寫 `C:/AI` 會被 `check.py` stale-paths 當成寫死的舊路徑。要搭配 fujie 同版的 `denylist.json`。
+- 啟動器：角色設定檔的保護路徑 deny 改用 `${AI_ROOT_ANCHOR}`，開 session 時換成 repo 根的絕對形式；`launch.py` 與測試的範例路徑改成 `D:/repo`。原因：相對寫法在 session 換工作目錄後就對不上，保護路徑會漏擋；`check.py` stale-paths 會把範例 `C:/AI` 當成寫死的舊路徑。要搭配 fujie 同版的 `denylist.json`。
 - hooks：worker、reviewer 不交棒（交棒門檻回 None，設定 `limits.json` 拿掉這 2 個值）。原因：規章定這 2 個角色靠自動整理續跑，原本照 lead 的門檻提醒交棒，會叫它們做不該做的事。
-- hooks：每個擋下理由附 1 行「改法」。原因：只說被擋、不說怎麼改，AI 常換個寫法重送同一動作。
+- hooks：每個擋下理由附 1 行「改法」。原因：只說擋下、不說怎麼改，AI 常換個寫法重送同一動作。
 - hooks：用電池時，開工的 CPU 門檻改用 `cpu_pct_battery`，電量到底線也擋開工。原因：插電與用電池共用 1 個門檻，用電池時開太多 session 會耗光電。
-- hooks：`stop_gate.py` Waiting 過期時提示轉 blocked 的指令（只提示，不改檔）；Running 上的卡被取消也重新判定，提示改「已交件或取消」；`stop_gate.log` 第 5 欄記規則條號；額度到上限的條號與 checkpoint 分開。原因：過期的等待原本只被擋、不知下一步；取消的卡原本卡住收工；log 看不出是哪一條擋的，2 種情況共用 1 個條號也分不出。
-- hooks：`pay_guard.py` 修 3 種誤擋：萬用字元只在可能落到身分夾或憑證檔時才擋；`push`、開 session 的判斷略過引號內的純文字參數（只限 echo、grep 這類與跑腳本檔）；Bash 單引號內（如 awk 的 `$1`）不算動態呼叫。`cd` 出 repo 根（無參數、`cd -`、含變數或 `..`、絕對路徑）照舊擋。原因：正常的搜尋、awk 指令被當成紅線擋下；放寬時同步收緊 `cd`，避免借道漏過。另補封存夾寫入擋、讀與複製放行的測試。
+- hooks：`stop_gate.py` Waiting 過期時提示轉 blocked 的指令（只提示，不改檔）；Running 上的卡取消時也重新判定，提示改「已交件或取消」；`stop_gate.log` 第 5 欄記規則條號；額度到上限的條號與 checkpoint 分開。原因：過期的等待原本只擋下、不給下一步；取消的卡原本卡住收工；log 看不出是哪一條擋的，2 種情況共用 1 個條號也分不出。
+- hooks：`pay_guard.py` 修 3 種誤擋：萬用字元只在可能落到身分夾或憑證檔時才擋；`push`、開 session 的判斷略過引號內的純文字參數（只限 echo、grep 這類與跑腳本檔）；Bash 單引號內（如 awk 的 `$1`）不算動態呼叫。`cd` 出 repo 根（無參數、`cd -`、含變數或 `..`、絕對路徑）照舊擋。原因：正常的搜尋、awk 指令遭當成紅線擋下；放寬時同步收緊 `cd`，避免借道漏過。另補封存夾寫入擋、讀與複製放行的測試。
 - `README.md` 縮短：「特點」段改成 1 句指到 fujie README，「方案一覽」併進開頭。原因：本包是選配層，介紹 fujie 的長段與主包重複，README 從 108 行減到 86 行。
 
 ### 遷移步驟 Migration steps
