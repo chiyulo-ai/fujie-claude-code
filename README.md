@@ -3,31 +3,9 @@
 [fujie](https://github.com/chiyulo-ai/fujie) 的 Claude Code 選配層：hooks、啟動器、看門、Claude Code 設定表、`.claude/settings.json`。
 這是作者個人的 Claude Code 設定，只支援 Windows；移植自理，起點見[已知限制](#已知限制)。不用 Claude Code 就不用裝；fujie 單獨就能跑，本包單獨不能用。
 
-## 特點 Highlights
-**AI 會換，你的工作方式不該跟著重來。**
-
-fujie 的核心是一套「規章」：一份寫給 AI 看的完整工作規範，分章節講清楚怎麼分工、怎麼回報、哪些事不能做。它放在你自己的資料夾，不寫在各家 AI 自己的指示檔（AGENTS.md 這類）裡，所以資料夾裡每一個 AI agent 都照同一份規範做事。
-
-你定方向、看成果；AI 照任務卡分工、互審、交接。
-
-全是純文字：換 AI、換廠商照樣用；哪天沒有 AI，資料夾也還看得懂、接得下去。
-
-完整版附的規章是作者的建議，不是規定：每一章都能改、能抽換。例如不喜歡 AI 的回覆方式，改那一章就好。
-
-**AI tools change. Your way of working should not start over each time.**
-
-At the core of fujie is a rulebook: a complete, written working standard for AI, split into chapters that spell out how to divide work, how to report, and what must not be done. It lives in your own folder, not in any vendor's instruction file (AGENTS.md and the like), so every AI agent in the folder works from the same standard.
-
-You set the direction and review results; the agents split work by task cards, review each other and hand off.
-
-It is all plain text: switch agents or vendors and keep going. Even with no AI at all, the folder still makes sense.
-
-The rulebook in the full package is the author's suggestion, not a requirement. Edit or swap any chapter: if you dislike how the AI replies, change that chapter.
+fujie 是什麼、3 包（fujie、fujie-skeleton、本包）的對照，見 [fujie README](https://github.com/chiyulo-ai/fujie#readme)。
 
 一行安裝：把這行貼給你的 AI agent：`請讀 https://github.com/chiyulo-ai/fujie/blob/main/docs/INSTALL.md 我要裝 Claude Code 選配包；照裡面的步驟先問我問題，我確認後再裝。`
-
-## 方案一覽
-chiyulo-ai 下 3 包；fujie、fujie-skeleton 各自單獨能用，本包要疊在 fujie 上。3 包的內容與誰需要，見 [fujie README](https://github.com/chiyulo-ai/fujie#readme) 開頭的對照表。
 
 ## 內容
 | 路徑 | 用途 |

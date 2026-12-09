@@ -25,17 +25,27 @@ One section per release, newest first. Each has: changes, migration steps, known
 - 啟動器 `launch.py --dry-run` 加預查：`claude` CLI 在 PATH（或 `AI_CLAUDE_BIN`）、角色設定檔指到的 hook 與狀態列 `.py` 都在、根的 `.claude/settings.json` 合法；缺項印 `FAIL` 與修法，結束碼 1。原因：乾跑原本不查環境，缺件要等開 lead 才發現。
 - `launch.py`：sub-lead 等級高於基準時，印出可直接用的 card.py 指令與要改的設定鍵，並註明 launch.py 沒有等級參數。原因：原訊息只說在卡的 Decisions 記 1 行，讀者不知道怎麼寫。
 - `register-watch.bat` 改用 PowerShell 7（`pwsh`）；PATH 上沒有 `pwsh` 時印 `FAIL` 與安裝提示、結束碼 1、不註冊（issue #5）。原因：本包其餘說明都寫 pwsh，bat 卻叫 Windows PowerShell 5.1。
-- worker、reviewer 每回合的 1 行（`turn_line.py`）附「靜默施工」1 句，收尾格式取設定 `common.reply.worker_final_format`；自動整理後（`compact_reread.py`，SessionStart compact）除了提醒重讀卡，再附卡的 `rules`、`rules_ref` 與同一句；5 份角色設定檔加 PreCompact hook（matcher auto），印摘要須保留的項目。原因：工作中途的文字多半是在回系統的靜默提醒；規則只在開頭、離決策點太遠，自動整理的摘要也可能漏掉。
+- worker、reviewer 每回合的 1 行（`turn_line.py`）附「靜默施工」1 句，收尾格式取設定 `common.reply.worker_final_format`；自動整理後（`compact_reread.py`，SessionStart compact）除了提醒重讀卡，再附卡的 `rules`、`rules_ref` 與同一句；5 份角色設定檔加 PreCompact hook（matcher auto）。原因：worker 跑久了工具呼叫之間的話越來越多，主要由系統的靜默提醒引出；自動整理後開場包與規章不在上下文，要重新注入。，印摘要須保留的項目。原因：工作中途的文字多半是在回系統的靜默提醒；規則只在開頭、離決策點太遠，自動整理的摘要也可能漏掉。
 - hooks：用 `card.py do`、`state`、`log` 改自己的卡也算寫卡，唯讀用法不算。原因：提醒原本只認 Edit、Write 改卡檔，用 card.py 改卡時計數不歸零，會誤報。
 - hooks：狀態列改以 session 的 total_input_tokens 有無變動判讀數新鮮，新鮮讀數即使較低也取代；ctx 改印「ctx 壓縮窗 N%」，README 註明全窗比例看 `context_tokens / context_size`。原因：用量重設後 resets_at 不變，狀態列一直顯示舊的高讀數；Claude Code 2.1.336 起 `used_percentage` 對自動壓縮窗算，舊標示易誤讀成全窗。
 - hooks：新增 `post_edit_check.py`（編輯後即驗）與 `subagent_report_check.py`（子代理結束時查回報格式），附測試；未登記進角色設定檔，要用時自行登記。`subagent_report_check.py` 遇 SubagentHandback 交件改讀 `agent_transcript_path` 判斷後略過。原因：及早擋下格式錯誤；是否啟用留給使用者決定；收尾句原本會誤判成報告。
 - hooks：`pay_guard.py` 加第 2 段判斷：拆開或藏起來的紅線指令（變數拼字、引號拆字、`eval`、編碼後執行等）一律擋，接受誤擋。原因：原本只比對字面，拆開寫就漏過。（以 patch 交付，套用後生效）
 - hooks：`root_guard.py` 擋的動作補上建資料夾、重導寫檔、複製、建檔，並展開 `~` 與比對萬用字元。原因：原本只看少數寫入指令，用這些寫法仍能在根目錄新增項目。（以 patch 交付，套用後生效）
-- hooks：`battery_watch.py` 檔頭用途改成跟實際行為一致（危險才提示，平時不輸出）。（以 patch 交付）
+- hooks：`battery_watch.py` 檔頭用途改成跟實際行為一致（危險才提示，平時不輸出）。原因：原檔頭寫的行為跟程式不符，讀者會誤判它平時也會輸出。（以 patch 交付）
 - hooks、launch 測試：指令字串裡的磁碟代號與身分夾名改在執行時組字，測試不寫死真實路徑；加 Windows 長指令分割下的守門測試；guard-bypass 測試的 xfail 理由改通用說法。原因：`check.py` te-no-real-path 會報；長指令分割下的守門判定原本沒驗。（以 patch 交付）
 - 註解、測試與文件去掉維護者工作區的卡號、草稿與研究出處引用；`CHANGELOG.md` 原因欄去掉日期時刻與引述。原因：公開包不帶維護者的內部紀錄。（hooks、launch、watch、`notes.md` 的改動以 patch 交付）
 - `notes.md`：加 Claude Code 專屬失誤：輸出存檔後整檔讀回、PowerShell 下 `gh --jq` 引號會壞，以及 auto mode 在 Claude Code 2.1.336、2.1.337 的行為變化，各附避免做法。原因：這幾種會多耗額度或重送。
 - `watch`：暫停時仍關閒置過久與已結案的 session。原因：暫停原本連收尾都不做，暫停幾天就留下一堆開著的 session；改成暫停只擋重開。
+- 啟動器：視窗標題總寬限 40（可調 20–120）；sub-lead 的 session 名改 `sub-<線名>-<任次>`、reviewer 改 `rev-<卡號>`，設定 `session_name` 範例同步；`report_route.py` 認新名。原因：工作列放不下長標題；同一條線換人時舊名看不出第幾任。
+- 啟動器：標題開頭只去掉角色字（如 `sub-lead：`、`steward:`），`session-stop：` 這類主題字保留；lead 設定裡關 sub-lead 的說明改寫成新名 `sub-`。原因：原本凡是小寫字加冒號都去掉，誤刪主題字。
+- 啟動器：加 `--no-rulebook`，用 baseline 角色開 1 個不帶規章、開場包與卡的 session，供自由審查；拿掉讀規章的 3 個 hook，deny 與 `pay_guard` 照掛。原因：要請 AI 不照本規章、從外部角度審查時，原本只能開沒有守門的 `claude`。
+- 啟動器：角色設定檔的保護路徑 deny 改用 `${AI_ROOT_ANCHOR}`，開 session 時換成 repo 根的絕對形式；`launch.py` 與測試的範例路徑改成 `D:/repo`。原因：相對寫法在 session 換工作目錄後就對不上，保護路徑會漏擋；範例寫 `C:/AI` 會被 `check.py` stale-paths 當成寫死的舊路徑。要搭配 fujie 同版的 `denylist.json`。
+- hooks：worker、reviewer 不交棒（交棒門檻回 None，設定 `limits.json` 拿掉這 2 個值）。原因：規章定這 2 個角色靠自動整理續跑，原本照 lead 的門檻提醒交棒，會叫它們做不該做的事。
+- hooks：每個擋下理由附 1 行「改法」。原因：只說被擋、不說怎麼改，AI 常換個寫法重送同一動作。
+- hooks：用電池時，開工的 CPU 門檻改用 `cpu_pct_battery`，電量到底線也擋開工。原因：插電與用電池共用 1 個門檻，用電池時開太多 session 會耗光電。
+- hooks：`stop_gate.py` Waiting 過期時提示轉 blocked 的指令（只提示，不改檔）；Running 上的卡被取消也重新判定，提示改「已交件或取消」；`stop_gate.log` 第 5 欄記規則條號；額度到上限的條號與 checkpoint 分開。原因：過期的等待原本只被擋、不知下一步；取消的卡原本卡住收工；log 看不出是哪一條擋的，2 種情況共用 1 個條號也分不出。
+- hooks：`pay_guard.py` 修 3 種誤擋：萬用字元只在可能落到身分夾或憑證檔時才擋；`push`、開 session 的判斷略過引號內的純文字參數（只限 echo、grep 這類與跑腳本檔）；Bash 單引號內（如 awk 的 `$1`）不算動態呼叫。`cd` 出 repo 根（無參數、`cd -`、含變數或 `..`、絕對路徑）照舊擋。原因：正常的搜尋、awk 指令被當成紅線擋下；放寬時同步收緊 `cd`，避免借道漏過。另補封存夾寫入擋、讀與複製放行的測試。
+- `README.md` 縮短：「特點」段改成 1 句指到 fujie README，「方案一覽」併進開頭。原因：本包是選配層，介紹 fujie 的長段與主包重複，README 從 108 行減到 86 行。
 
 ### 遷移步驟 Migration steps
 1. 在本包 `git pull`。

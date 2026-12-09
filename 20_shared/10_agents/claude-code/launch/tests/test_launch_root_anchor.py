@@ -13,8 +13,8 @@ _spec.loader.exec_module(launch)
 
 
 def test_root_anchor_forms():
-    assert launch.root_anchor('C:/AI') == '//c/AI'
-    assert launch.root_anchor('/home/u/AI') == '//home/u/AI'
+    assert launch.root_anchor('D:/repo') == '//d/repo'
+    assert launch.root_anchor('/home/u/repo') == '//home/u/repo'
 
 
 def test_settings_have_no_unresolved_anchor(root):

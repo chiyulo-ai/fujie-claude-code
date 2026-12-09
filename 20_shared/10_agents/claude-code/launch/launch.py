@@ -431,7 +431,7 @@ def strip_bare_hooks(settings):
 
 
 def root_anchor(posix_root):
-    """Permission-rule absolute form of a POSIX-style root: C:/AI -> //c/AI, /home/u/AI -> //home/u/AI."""
+    """Permission-rule absolute form of a POSIX-style root: D:/repo -> //d/repo, /home/u/repo -> //home/u/repo."""
     if re.match(r'^[A-Za-z]:/', posix_root):
         return '//' + posix_root[0].lower() + posix_root[2:]
     return '/' + posix_root
