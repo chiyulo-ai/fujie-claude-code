@@ -28,8 +28,11 @@ NAME_FORMATS = {'lead': r'lead\d*', 'sub-lead': r'sub-{line}-\d+',
 NAME_TAGS = {'sub-lead': 'sub', 'reviewer': 'rev'}
 TITLE_WIDTH_DEFAULT = 40
 TITLE_WIDTH_RANGE = (20, 120)
-# A leading lowercase role word plus colon ('sub-lead：', 'steward:') repeats the session name.
-ROLE_PREFIX = re.compile(r'^[a-z][a-z-]*\s*[：:]\s*')
+# A leading role word plus colon ('sub-lead：', 'steward:') repeats the session name. Only these words: a topic word
+# such as 'session-stop：' or 'patch：' stays (card L0928 review). Roles of ROLES plus the files in 10_rulebook/60_roles.
+ROLE_WORDS = ('lead', 'sub-lead', 'steward', 'assistant', 'worker', 'reviewer', 'builder', 'designer', 'operator',
+              'publicist', 'researcher', 'writer')
+ROLE_PREFIX = re.compile(r'^(?:%s)\s*[：:]\s*' % '|'.join(sorted(map(re.escape, ROLE_WORDS), key=len, reverse=True)), re.I)
 REMOTE_ROLES = ('lead', 'sub-lead', 'worker', 'reviewer')   # Remote Control on by default; baseline off
 REVIEW_DIR = '20_shared/20_work/cards/reviews'   # review result file: <REVIEW_DIR>/<card id>.md (wf-10); '/' works on every OS (co-19)
 DEFAULT_TIER = {'lead': 'strong/high', 'sub-lead': 'strong/medium', 'worker': 'strong/medium',
