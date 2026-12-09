@@ -64,20 +64,42 @@ def py(cwd, env, *args):
 def clean_env(root, fake=None):
     env = {k: v for k, v in os.environ.items()
            if not (k.startswith('AI_') or k.startswith('CLAUDE') or k in ('CC_ROOT', 'ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN'))}
-    env.update(AI_ROOT=str(root), PYTHONIOENCODING='utf-8', GIT_TERMINAL_PROMPT='0')
+    env.update(AI_ROOT=str(root), PYTHONIOENCODING='utf-8', GIT_TERMINAL_PROMPT='0', PYTHONDONTWRITEBYTECODE='1')
     if fake:
         env['AI_CLAUDE_BIN'] = str(fake)
     return env
 
 
+SNAPSHOT_SKIP = {'.git', '__pycache__'}   # git internals and Python bytecode are not launcher writes
+
+
 def snapshot(root):
-    """Every file under root (.git included) with size and mtime: dry run must not write."""
-    return {p.relative_to(root).as_posix(): (p.stat().st_size, p.stat().st_mtime_ns) for p in root.rglob('*') if p.is_file()}
+    """Work-tree files with size and mtime: dry run must not write."""
+    return {p.relative_to(root).as_posix(): (p.stat().st_size, p.stat().st_mtime_ns) for p in root.rglob('*')
+            if p.is_file() and not SNAPSHOT_SKIP.intersection(p.relative_to(root).parts)}
+
+
+TOKEN_RE = re.compile(r'"((?:[^"\\]|\\.)*)"|(\S+)')
 
 
 def tokens(cmdline):
     """Undo launch.quote(): args with spaces or quotes are wrapped in "..." with \\" inside."""
-    return [q.replace('\\"', '"') if q is not None else b for q, b in re.findall(r'"((?:[^"\\]|\\.)*)"|(\S+)', cmdline)]
+    return [m.group(1).replace('\\"', '"') if m.group(1) is not None else m.group(2) for m in TOKEN_RE.finditer(cmdline)]
+
+
+def test_tokens_undo_quote():
+    assert tokens('--a x "b c" "" "say \\"hi\\"" C:\\p\\f.md') == ['--a', 'x', 'b c', '', 'say "hi"', 'C:\\p\\f.md']
+
+
+def test_snapshot_skips_git_and_bytecode(tmp_path):
+    (tmp_path / 'a.txt').write_text('x', encoding='utf-8')
+    before = snapshot(tmp_path)
+    for d in ('.git', 'x/__pycache__'):
+        (tmp_path / d).mkdir(parents=True)
+        (tmp_path / d / 'f').write_text('y', encoding='utf-8')
+    assert snapshot(tmp_path) == before == {'a.txt': before['a.txt']}
+    (tmp_path / 'b.txt').write_text('z', encoding='utf-8')
+    assert 'b.txt' in snapshot(tmp_path)
 
 
 def value(args, flag):

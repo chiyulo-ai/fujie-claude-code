@@ -67,13 +67,13 @@ fujie 是什麼、3 包（fujie、fujie-skeleton、本包）的對照，見 [fuj
 - `settings.py index --apply`、`settings.py check`：38 張子表、306 筆，OK
 - `check.py`：54 項，OK 50、WARN 2、FAIL 1、SKIP 1（FAIL 是 schedule：比對測試機本機排程，和本包無關；WARN 是 te-no-real-path 指 `launch/tests/test_launch_root_anchor.py` 的 2 個範例絕對路徑，及其帶動的 warn-ratchet）
 - `run_tests.py`：過 32、不過 0、略過 1（mic.test.mjs 要 Edge CDP），約 15 分
-- 第 5 步乾跑：已有自動測試 [`launch/tests/test_step5_dryrun.py`](20_shared/10_agents/claude-code/launch/tests/test_step5_dryrun.py)；2026-12-10 第 1–4 步那項實跑過（約 6 秒），第 5 步那項尚未實跑（實跑環境的守門擋下），待使用者自行跑
+- 第 5 步乾跑：已有自動測試 [`launch/tests/test_step5_dryrun.py`](20_shared/10_agents/claude-code/launch/tests/test_step5_dryrun.py)，4 項。2026-12-10 實跑其中 3 項（第 1–4 步疊包、2 項輔助函式）過，約 6–42 秒（看機器負載）；第 5 步乾跑那項尚未跑過綠（實跑環境的守門擋下），待使用者自行跑
 
 ## 已知限制
 - 只支援 Windows（PowerShell 7、robocopy、`.bat`）。macOS、Linux 只用共用包，照共用包的 [`PORTING.md`](https://github.com/chiyulo-ai/fujie/blob/main/PORTING.md) 與 [「用別家 AI」](https://github.com/chiyulo-ai/fujie/blob/main/docs/REFERENCE.md#用別家-ai-other-vendors)（`docs/REFERENCE.md`）自己接啟動器。
 - `launch/launch.sh` 只是轉呼叫 `launch.py` 的 1 行殼，留給自己移植的人當起點（工具邏輯都寫在 Python，`.ps1`、`.sh` 只當啟動殼）；沒在 macOS、Linux 測過，不算支援。
 - hooks（含 `pay_guard.py` 的第 2 層守門）只掛在啟動器帶入的角色設定檔；不經啟動器直接開 `claude`，只有 [`.claude/settings.json`](.claude/settings.json) 的 deny（第 1 層），沒有 pay_guard、收工閘門與寫卡提醒。
-- 第 6 步開 lead 沒有自動驗證（會開真 session、花額度）。第 5 步乾跑由 `launch/tests/test_step5_dryrun.py` 驗：本機 HEAD 乾淨 clone fujie 與本包到暫存夾、照第 1–4 步疊包（第 1、4 步的 `check.py`、`run_tests.py` 不跑），再跑乾跑比對指令旗標；claude 換成假檔，不連網。來源用環境變數 `FUJIE_SRC`、`FUJIE_CC_SRC`，沒給就找同一層的 `fujie`、`fujie-claude-code` git 夾，找不到就略過。第 1 次照做時，仍先跑第 5 步看印出的指令，再開 lead。
+- 第 6 步開 lead 沒有自動驗證（會開真 session、花額度）。第 5 步乾跑的端到端測試 `launch/tests/test_step5_dryrun.py` 已寫，但乾跑那項還沒跑過綠，未驗證前不算覆蓋；它的做法：本機 HEAD 乾淨 clone fujie 與本包到暫存夾、照第 1–4 步疊包（第 1、4 步的 `check.py`、`run_tests.py` 不跑），再跑乾跑比對指令旗標；claude 換成假檔，不連網。來源用環境變數 `FUJIE_SRC`、`FUJIE_CC_SRC`，沒給就找同一層的 `fujie`、`fujie-claude-code` git 夾，找不到就略過。第 1 次照做時，仍先跑第 5 步看印出的指令，再開 lead。
 - 角色設定檔（`launch/settings/*.settings.json`）只擋付費網域的 WebFetch，其餘網域可讀；規章權限表的 Rule of Two 欄只記錄不擋。點名公司區或個人區的卡，不要同時要它讀外部網頁。
 
 ## 移除
