@@ -88,7 +88,7 @@ def tokens(cmdline):
 
 
 def test_tokens_undo_quote():
-    assert tokens('--a x "b c" "" "say \\"hi\\"" C:\\p\\f.md') == ['--a', 'x', 'b c', '', 'say "hi"', 'C:\\p\\f.md']
+    assert tokens('--a x "b c" "" "say \\"hi\\"" dir\\sub\\f.md') == ['--a', 'x', 'b c', '', 'say "hi"', 'dir\\sub\\f.md']
 
 
 def test_snapshot_skips_git_and_bytecode(tmp_path):
