@@ -1,3 +1,7 @@
+> **Merged into fujie.** The Claude Code layer is now part of [fujie](https://github.com/chiyulo-ai/fujie) and is optional there. This repository is archived and gets no further changes.
+> Start here: <https://github.com/chiyulo-ai/fujie/blob/main/docs/claude-code.md>
+> Already installed from this repository? The upgrade steps are in the fujie [CHANGELOG](https://github.com/chiyulo-ai/fujie/blob/main/CHANGELOG.md).
+
 # fujie-claude-code
 
 [fujie](https://github.com/chiyulo-ai/fujie) 的 Claude Code 選配層：hooks、啟動器、看門、Claude Code 設定表、[`.claude/settings.json`](.claude/settings.json)。
